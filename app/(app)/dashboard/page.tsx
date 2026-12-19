@@ -55,7 +55,7 @@ function Panel({ title, right, children, className = "" }: {
   title: string; right?: React.ReactNode; children: React.ReactNode; className?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-slate-800 bg-[#0f172a] p-4 ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-slate-800 bg-[#0f172a] p-4 ${className}`}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-xs font-bold uppercase tracking-wide text-white">{title}</h2>
         {right && <div className="text-[11px] text-slate-400">{right}</div>}
@@ -71,7 +71,7 @@ function Kpi({ label, value, sub, d, ring }: {
   ring?: { pct: number; color: string; label: string };
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-800 bg-[#0f172a] p-3">
       {ring && <Ring {...ring} />}
       <div className="min-w-0">
         <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
@@ -138,11 +138,11 @@ export default async function DashboardPage() {
   };
 
   return (
-    <div className="-m-4 min-h-[calc(100vh-3.5rem)] space-y-4 bg-[#0a0f1c] p-4 text-slate-200 md:-m-6 md:min-h-screen md:p-6">
+    <div className="-m-4 min-h-[calc(100vh-3.5rem)] min-w-0 space-y-4 bg-[#0a0f1c] p-4 text-slate-200 md:-m-6 md:min-h-screen md:p-6">
       {/* Sarlavha */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold uppercase tracking-wide text-white">Savdo va marketing dashboard</h1>
+          <h1 className="break-words text-lg font-extrabold uppercase tracking-wide text-white md:text-xl">Savdo va marketing dashboard</h1>
           <p className="text-xs text-slate-400">
             {company.name} · {monthName} {now.getFullYear()} · {dayOfMonth}/{daysInMonth} kun
           </p>
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
               <input
                 id="target" name="target" inputMode="numeric" defaultValue={d.target ? fmt(d.target) : ""}
                 placeholder="masalan 300 000 000"
-                className="w-36 bg-transparent text-sm font-semibold text-white outline-none placeholder:text-slate-600"
+                className="w-32 min-w-0 bg-transparent text-sm font-semibold text-white outline-none placeholder:text-slate-600"
               />
               <button className="rounded bg-orange-500 px-2 py-1 text-xs font-semibold text-white hover:bg-orange-600">Saqlash</button>
             </form>
@@ -219,7 +219,7 @@ export default async function DashboardPage() {
 
         <Panel title="Buyurtmalar holati" right="hozir">
           {activeTotal ? (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Donut parts={statusParts} center={String(activeTotal)} sub="buyurtma" />
               <ul className="min-w-0 space-y-1.5 text-xs">
                 {statusParts.map((p) => (
@@ -253,7 +253,8 @@ export default async function DashboardPage() {
       <div className="grid gap-4 xl:grid-cols-[1.1fr_1.2fr_0.8fr]">
         <Panel title="Top mahsulotlar" right="oxirgi 90 kun">
           {d.products.length ? (
-            <table className="w-full text-xs">
+            <div className="-mx-1 overflow-x-auto px-1">
+            <table className="w-full min-w-[300px] text-xs">
               <thead>
                 <tr className="text-left text-[10px] uppercase text-slate-500">
                   <th className="pb-2 font-semibold">Mahsulot</th>
@@ -267,7 +268,7 @@ export default async function DashboardPage() {
                   <tr key={p.title}>
                     <td className="py-2">
                       <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
-                      <span className="text-slate-200">{p.title}</span>
+                      <span className="break-words text-slate-200">{p.title}</span>
                     </td>
                     <td className="py-2 text-right text-slate-300">{p.qty}</td>
                     <td className="py-2 text-right font-semibold text-white">{compact(p.rev)}</td>
@@ -276,6 +277,7 @@ export default async function DashboardPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <Empty text="Buyurtmalar kiritilgach chiqadi" />
           )}
@@ -373,7 +375,7 @@ function Empty({ text }: { text: string }) {
 
 function BottomTile({ icon, title, value, sub, good }: { icon: string; title: string; value: string; sub: string; good?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-800 bg-[#0f172a] p-3">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-700 text-lg text-orange-400">{icon}</span>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{title}</p>
