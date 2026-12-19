@@ -4,9 +4,10 @@ import { getSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { formatSum } from "@/lib/leads";
 import { ProductForm } from "./ProductForm";
+import { companyLists } from "@/lib/settings";
 
 export default async function CatalogPage() {
-  const { member } = await getSession();
+  const { member, company } = await getSession();
   const supabase = await createClient();
   const canEdit = can(member, "factories.edit");
   const canCost = can(member, "costs.view");
@@ -32,7 +33,7 @@ export default async function CatalogPage() {
       </div>
 
       {canEdit && (
-        <ProductForm productId={null} factories={(factories.data ?? []) as { id: string; name: string }[]} canCost={canCost} compact />
+        <ProductForm productId={null} factories={(factories.data ?? []) as { id: string; name: string }[]} canCost={canCost} compact categories={(await companyLists(supabase, company.id)).categories} />
       )}
 
       {[...byCategory.entries()].map(([cat, list]) => (

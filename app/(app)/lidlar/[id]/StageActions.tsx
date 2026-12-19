@@ -8,7 +8,17 @@ import { LostReasonDialog } from "../LostReasonDialog";
 
 const OPEN: LeadStage[] = ["new", "contacted", "offer"];
 
-export function StageActions({ leadId, name, stage }: { leadId: string; name: string; stage: LeadStage }) {
+export function StageActions({
+  leadId,
+  name,
+  stage,
+  reasons,
+}: {
+  leadId: string;
+  name: string;
+  stage: LeadStage;
+  reasons?: string[];
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +83,7 @@ export function StageActions({ leadId, name, stage }: { leadId: string; name: st
       {losing && (
         <LostReasonDialog
           name={name}
+          reasons={reasons}
           onCancel={() => setLosing(false)}
           onConfirm={async (reason) => {
             const res = await loseLead(leadId, reason);

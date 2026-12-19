@@ -27,7 +27,15 @@ export type BoardLead = {
   assignee: string | null;
 };
 
-export function LeadBoard({ leads: initial, canEdit }: { leads: BoardLead[]; canEdit: boolean }) {
+export function LeadBoard({
+  leads: initial,
+  canEdit,
+  reasons,
+}: {
+  leads: BoardLead[];
+  canEdit: boolean;
+  reasons?: string[];
+}) {
   const [leads, setLeads] = useState(initial);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<LeadStage | null>(null);
@@ -130,6 +138,7 @@ export function LeadBoard({ leads: initial, canEdit }: { leads: BoardLead[]; can
       {losing && (
         <LostReasonDialog
           name={losing.full_name}
+          reasons={reasons}
           onCancel={() => setLosing(null)}
           onConfirm={confirmLost}
         />

@@ -5,11 +5,12 @@ import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { SOURCES, type LeadSource, type LeadStage } from "@/lib/leads";
 import { LeadBoard, type BoardLead } from "./LeadBoard";
+import { companyLists } from "@/lib/settings";
 
 type Search = { kim?: string; manba?: string; q?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { member } = await requireAnyPerm("leads.edit", "leads.view_all");
+  const { member, company } = await requireAnyPerm("leads.edit", "leads.view_all");
   const sp = await searchParams;
   const seeAll = can(member, "leads.view_all");
   const supabase = await createClient();
@@ -121,7 +122,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       {error ? (
         <p className="text-sm text-red-600">{error.message}</p>
       ) : (
-        <LeadBoard leads={leads} canEdit={can(member, "leads.edit")} />
+        <LeadBoard leads={leads} canEdit={can(member, "leads.edit")} reasons={(await companyLists(supabase, company.id)).lostReasons} />
       )}
     </div>
   );

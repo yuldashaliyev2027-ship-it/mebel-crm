@@ -5,10 +5,12 @@ import { LOST_REASONS } from "@/lib/leads";
 
 export function LostReasonDialog({
   name,
+  reasons = LOST_REASONS,
   onCancel,
   onConfirm,
 }: {
   name: string;
+  reasons?: string[];
   onCancel: () => void;
   /** Xato bo'lsa matnini qaytaradi */
   onConfirm: (reason: string) => Promise<string | undefined | void>;
@@ -40,7 +42,7 @@ export function LostReasonDialog({
       <form onSubmit={submit} className="card w-full max-w-md space-y-3" onClick={(e) => e.stopPropagation()}>
         <h2 id="lost-title" className="font-semibold">{name} — nega yo&apos;qotildi?</h2>
         <div className="flex flex-wrap gap-2">
-          {LOST_REASONS.map((r) => (
+          {reasons.map((r) => (
             <button
               key={r}
               type="button"

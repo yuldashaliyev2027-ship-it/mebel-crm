@@ -17,6 +17,7 @@ import { LeadForm } from "../LeadForm";
 import { assignableStaff, toTashkentLocal } from "../staff";
 import { StageActions } from "./StageActions";
 import { NoteForm } from "./NoteForm";
+import { companyLists } from "@/lib/settings";
 
 const EVENT_ICON: Record<string, string> = {
   created: "＋",
@@ -28,7 +29,7 @@ const EVENT_ICON: Record<string, string> = {
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { member } = await requireAnyPerm("leads.edit", "leads.view_all");
+  const { member, company } = await requireAnyPerm("leads.edit", "leads.view_all");
   const supabase = await createClient();
 
   const [{ data: lead }, { data: events }] = await Promise.all([
@@ -83,7 +84,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         )}
       </div>
 
-      {canEdit && <StageActions leadId={lead.id} name={lead.full_name} stage={stage} />}
+      {canEdit && (
+        <StageActions
+          leadId={lead.id}
+          name={lead.full_name}
+          stage={stage}
+          reasons={(await companyLists(supabase, company.id)).lostReasons}
+        />
+      )}
 
       {stage === "offer" && can(member, "orders.edit") && lead.phone && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-100 bg-brand-50 p-3 text-sm">

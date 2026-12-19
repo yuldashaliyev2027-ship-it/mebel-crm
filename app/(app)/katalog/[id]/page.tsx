@@ -4,10 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { ProductForm } from "../ProductForm";
+import { companyLists } from "@/lib/settings";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { member } = await requirePerm("factories.edit");
+  const { member, company } = await requirePerm("factories.edit");
   const canCost = can(member, "costs.view");
   const supabase = await createClient();
 
@@ -29,6 +30,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         initial={{ ...p, cost_price: (cost.data as { cost_price: number } | null)?.cost_price ?? null }}
         factories={factories ?? []}
         canCost={canCost}
+        categories={(await companyLists(supabase, company.id)).categories}
       />
     </div>
   );

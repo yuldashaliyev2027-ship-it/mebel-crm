@@ -27,6 +27,7 @@ const NAV: NavItem[] = [
   { href: "/hisobot", label: "Hisobot", anyOf: ["reports.view"] },
   { href: "/integratsiyalar", label: "Integratsiyalar", anyOf: ["team.manage"] },
   { href: "/jurnal", label: "Harakatlar jurnali", anyOf: ["log.view"] },
+  { href: "/sozlamalar", label: "⚙️ Sozlamalar", anyOf: ["team.manage"] },
 ];
 
 export function Sidebar({

@@ -21,12 +21,14 @@ export function ProductForm({
   factories,
   canCost,
   compact,
+  categories = CATEGORIES,
 }: {
   productId: string | null;
   initial?: ProductValues;
   factories: { id: string; name: string }[];
   canCost: boolean;
   compact?: boolean;
+  categories?: string[];
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct.bind(null, productId), {});
 
@@ -41,7 +43,7 @@ export function ProductForm({
         <div>
           <label className="label" htmlFor="p_cat">Turi</label>
           <select id="p_cat" name="category" defaultValue={initial?.category ?? "Oshxona"} className="input">
-            {CATEGORIES.map((c) => (
+            {(initial?.category && !categories.includes(initial.category) ? [...categories, initial.category] : categories).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
