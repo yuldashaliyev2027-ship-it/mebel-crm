@@ -64,6 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       const n = Number(val.replace(/[^\d]/g, ""));
       if (n > 0 && n < 1e13) budget ??= n;
     }
+    else if (["tafsilot", "details", "description", "text"].includes(key)) extra.unshift(val);
     else if (!SKIP.includes(key)) extra.push(`${rawKey.replace(/[_?]+/g, " ").trim()}: ${val}`);
   }
   if (!name && (first || last)) name = `${first} ${last}`.trim();
