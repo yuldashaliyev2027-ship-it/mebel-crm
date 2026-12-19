@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // /zavod/<token> — zavod portali: login yo'q, maxfiy havola bilan kiriladi
 // /api/telegram va /api/cron — o'z maxfiy kaliti bilan himoyalangan
-const PUBLIC_PATHS = ["/kirish", "/zavod/", "/api/telegram/", "/api/cron/", "/api/meta/"];
+const PUBLIC_PATHS = ["/kirish", "/zavod/", "/api/telegram/", "/api/cron/", "/api/meta/", "/api/leads/in/"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

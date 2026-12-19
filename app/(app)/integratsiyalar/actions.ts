@@ -152,3 +152,20 @@ export async function disconnectFacebook() {
   await createAdminClient().from("meta_connections").delete().eq("company_id", company.id);
   revalidatePath("/integratsiyalar");
 }
+
+/** Universal havola: mas'ulni o'zgartirish */
+export async function setInboxAssignee(formData: FormData) {
+  const { company } = await requirePerm("team.manage");
+  const a = String(formData.get("default_assignee") ?? "") || null;
+  await createAdminClient().from("lead_inbox").update({ default_assignee: a }).eq("company_id", company.id);
+  revalidatePath("/integratsiyalar");
+}
+
+/** Universal havolani yangilash (eskisi ishlamay qoladi) */
+export async function resetInboxToken() {
+  const { company } = await requirePerm("team.manage");
+  const admin = createAdminClient();
+  await admin.from("lead_inbox").delete().eq("company_id", company.id);
+  await admin.from("lead_inbox").insert({ company_id: company.id });
+  revalidatePath("/integratsiyalar");
+}

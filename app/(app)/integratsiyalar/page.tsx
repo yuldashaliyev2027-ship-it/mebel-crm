@@ -14,7 +14,15 @@ import {
 } from "@/lib/meta";
 import { MetaConnectForm } from "./MetaConnectForm";
 import { FbPageConnectForm } from "./FbPageConnectForm";
-import { deleteMetaPage, disconnectFacebook, setMetaAssignee, toggleMetaPage } from "./actions";
+import { CopyField } from "./CopyField";
+import {
+  deleteMetaPage,
+  disconnectFacebook,
+  resetInboxToken,
+  setInboxAssignee,
+  setMetaAssignee,
+  toggleMetaPage,
+} from "./actions";
 
 type PageRow = {
   id: string;
@@ -56,6 +64,15 @@ export default async function IntegrationsPage({
     admin.from("meta_connections").select("fb_user_name, user_token").eq("company_id", company.id).maybeSingle(),
   ]);
 
+  // Universal havola — birinchi ochilganda yaratiladi
+  let { data: inbox } = await admin
+    .from("lead_inbox").select("token, default_assignee, leads_count, last_lead_at").eq("company_id", company.id).maybeSingle();
+  if (!inbox) {
+    const r = await admin
+      .from("lead_inbox").insert({ company_id: company.id }).select("token, default_assignee, leads_count, last_lead_at").single();
+    inbox = r.data;
+  }
+
   const rows = (pages ?? []) as PageRow[];
   const people = members ?? [];
   const byPageId = new Map(rows.map((r) => [r.page_id, r]));
@@ -91,6 +108,42 @@ export default async function IntegrationsPage({
   return (
     <div className="max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Integratsiyalar</h1>
+
+      {inbox && (
+        <section className="card space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">Lid qabul qiluvchi havola</h2>
+            <p className="text-sm text-slate-600">
+              Facebook/Instagram formalarini <b>Make.com</b>, <b>Albato</b> yoki <b>Zapier</b> orqali, sayt formalarini esa
+              to&apos;g&apos;ridan-to&apos;g&apos;ri shu havolaga ulang — lid darhol &quot;Lidlar&quot;ga tushadi.
+            </p>
+          </div>
+          <CopyField value={`https://${host}/api/leads/in/${inbox.token}`} />
+          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="mb-1 font-medium text-slate-700">Yuborish usuli: POST, JSON</p>
+            <code className="block whitespace-pre-wrap">{`{ "name": "Ali Valiyev", "phone": "+998901234567", "source": "instagram", "izoh": "Oshxona 3 m" }`}</code>
+            <p className="mt-1">
+              source: instagram, facebook, telegram, tiktok, youtube. Boshqa har qanday maydon &quot;Nima so&apos;radi&quot;ga yoziladi.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <form action={setInboxAssignee} className="flex items-center gap-2">
+              <span className="text-slate-600">Lidlar kimga:</span>
+              <select name="default_assignee" defaultValue={inbox.default_assignee ?? ""} className="input py-1 text-sm">
+                <option value="">Hech kimga (hamma ko&apos;radi)</option>
+                {people.map((m) => (
+                  <option key={m.id} value={m.id}>{m.full_name}</option>
+                ))}
+              </select>
+              <button className="btn-ghost text-sm">Saqlash</button>
+            </form>
+            <span className="text-slate-500">· {inbox.leads_count} ta lid keldi</span>
+            <form action={resetInboxToken} className="ml-auto">
+              <button className="btn-ghost text-xs text-slate-500">Havolani yangilash</button>
+            </form>
+          </div>
+        </section>
+      )}
 
       <section className="card space-y-4">
         <div>

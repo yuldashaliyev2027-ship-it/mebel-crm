@@ -1,0 +1,83 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/leads";
+import { dispatchPending } from "@/lib/telegram";
+
+/**
+ * Universal lid qabul qiluvchi: Make.com, Albato, Zapier, sayt formasi.
+ * POST JSON yoki form: { name, phone, source, ... } — qolgan maydonlar izohga yoziladi.
+ */
+const NAME = ["name", "full_name", "fullname", "ism", "fio", "ism_familiya", "client_name", "contact_name"];
+const FIRST = ["first_name", "firstname"];
+const LAST = ["last_name", "lastname"];
+const PHONE = ["phone", "phone_number", "telefon", "tel", "mobile", "raqam"];
+const SOURCE = ["source", "manba", "platform"];
+const EXTERNAL = ["id", "lead_id", "leadgen_id", "external_id"];
+const SKIP = ["created_time", "form_id", "page_id", "ad_id", "adset_id", "campaign_id", "is_organic"];
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  if (!/^[a-f0-9]{20,64}$/.test(token)) return NextResponse.json({ ok: false }, { status: 404 });
+
+  let data: Record<string, unknown> = {};
+  const type = req.headers.get("content-type") ?? "";
+  try {
+    if (type.includes("application/json")) data = (await req.json()) as Record<string, unknown>;
+    else if (type.includes("form")) data = Object.fromEntries((await req.formData()).entries());
+    else {
+      const text = await req.text();
+      data = text.trim().startsWith("{") ? JSON.parse(text) : Object.fromEntries(new URLSearchParams(text));
+    }
+  } catch {
+    return NextResponse.json({ ok: false, error: "Ma'lumot o'qilmadi" }, { status: 400 });
+  }
+  for (const [k, v] of req.nextUrl.searchParams) if (!(k in data)) data[k] = v;
+
+  // Facebook "field_data" ko'rinishi ham qabul qilinadi
+  const flat: Record<string, string> = {};
+  const fd = data.field_data;
+  if (Array.isArray(fd)) {
+    for (const f of fd as { name?: string; values?: unknown[] }[]) {
+      if (f?.name) flat[f.name] = (f.values ?? []).map(String).join(", ");
+    }
+  }
+  for (const [k, v] of Object.entries(data)) {
+    if (k === "field_data" || v === null || v === undefined) continue;
+    flat[k] = typeof v === "object" ? JSON.stringify(v) : String(v);
+  }
+
+  let name = "", first = "", last = "", phoneRaw = "", source = "", external = "";
+  const extra: string[] = [];
+  for (const [rawKey, rawVal] of Object.entries(flat)) {
+    const key = rawKey.toLowerCase().trim();
+    const val = rawVal.trim();
+    if (!val) continue;
+    if (NAME.includes(key)) name ||= val;
+    else if (FIRST.includes(key)) first ||= val;
+    else if (LAST.includes(key)) last ||= val;
+    else if (PHONE.includes(key) || key.includes("phone") || key.includes("telefon")) phoneRaw ||= val;
+    else if (SOURCE.includes(key)) source ||= val;
+    else if (EXTERNAL.includes(key)) external ||= val;
+    else if (!SKIP.includes(key)) extra.push(`${rawKey.replace(/[_?]+/g, " ").trim()}: ${val}`);
+  }
+  if (!name && (first || last)) name = `${first} ${last}`.trim();
+  const phone = normalizePhone(phoneRaw);
+  if (phoneRaw && !phone) extra.unshift(`Telefon (formadan): ${phoneRaw}`);
+  if (!name && !phoneRaw) return NextResponse.json({ ok: false, error: "Ism yoki telefon kerak" }, { status: 422 });
+
+  const admin = createAdminClient();
+  const { data: id, error } = await admin.rpc("inbox_ingest_lead", {
+    p_token: token,
+    p_name: name.slice(0, 200),
+    p_phone: phone ?? (phoneRaw ? phoneRaw.slice(0, 30) : ""),
+    p_interest: extra.join("\n").slice(0, 2000),
+    p_source: source,
+    p_external: external.slice(0, 200),
+  });
+  if (error) {
+    const notFound = error.message.includes("havola");
+    return NextResponse.json({ ok: false, error: notFound ? "Havola noto'g'ri" : "Saqlanmadi" }, { status: notFound ? 404 : 500 });
+  }
+  await dispatchPending(2).catch(() => 0);
+  return NextResponse.json({ ok: true, lead_id: id });
+}
