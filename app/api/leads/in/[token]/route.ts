@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
   for (const [k, v] of req.nextUrl.searchParams) if (!(k in data)) data[k] = v;
 
-  // Tashqi buyurtma tarkibi (ZAYD MARKET): { order: { no, items: [...], advance, total, region, address, lat, lng } }
+  // Tashqi buyurtma tarkibi (Mebel Market): { order: { no, items: [...], advance, total, region, address, lat, lng } }
   const orderData = sanitizeOrder(data.order);
 
   // Facebook "field_data" ko'rinishi ham qabul qilinadi

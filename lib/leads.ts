@@ -26,7 +26,7 @@ export const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label]
 
 export const SOURCES: { key: LeadSource; label: string }[] = [
   { key: "instagram", label: "Instagram" },
-  { key: "zayd_market", label: "ZAYD MARKET" },
+  { key: "zayd_market", label: "Mebel Market" },
   { key: "facebook", label: "Facebook" },
   { key: "telegram", label: "Telegram" },
   { key: "tiktok", label: "TikTok" },

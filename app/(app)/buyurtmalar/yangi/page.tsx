@@ -38,7 +38,7 @@ export default async function NewOrderPage({
   const lead = leadRes.data;
   const cust = custRes.data;
 
-  // Tashqi buyurtma (ZAYD MARKET) bo'lsa — mahsulotlar katalog bilan moslanib formaga tushadi
+  // Tashqi buyurtma (Mebel Market) bo'lsa — mahsulotlar katalog bilan moslanib formaga tushadi
   const ext = (lead?.external_data ?? null) as ExtOrder | null;
   const norm = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
   const extItems: OrderItemInput[] = (ext?.items ?? []).map((it) => {
@@ -79,7 +79,7 @@ export default async function NewOrderPage({
       {ext?.items?.length ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <p className="font-medium">
-            🛒 {ext.source === "zayd_market" ? "ZAYD MARKET" : "Saytdagi"} buyurtma{ext.no ? ` №${ext.no}` : ""} dan to&apos;ldirildi
+            🛒 {ext.source === "zayd_market" ? "Mebel Market" : "Saytdagi"} buyurtma{ext.no ? ` №${ext.no}` : ""} dan to&apos;ldirildi
           </p>
           <p>
             Mahsulotlar, narx va manzil saytdagidek qo&apos;yildi — o&apos;lcham va rangni mijoz bilan aniqlab, tekshirib saqlang.
@@ -105,7 +105,7 @@ export default async function NewOrderPage({
           delivery_address: cust?.address ?? extAddress,
           items: extItems,
           notes: ext?.no
-            ? `ZAYD MARKET buyurtmasi №${ext.no}${ext.advance ? ` · avans ${formatSum(ext.advance)}` : ""}`
+            ? `Mebel Market buyurtmasi №${ext.no}${ext.advance ? ` · avans ${formatSum(ext.advance)}` : ""}`
             : undefined,
         }}
         products={catalog}
