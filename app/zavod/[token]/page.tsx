@@ -47,7 +47,9 @@ export default async function FactoryPortalPage({ params }: { params: Promise<{ 
   const signed = new Map<string, string>();
   if (paths.length) {
     const { data: urls } = await admin.storage.from("order-files").createSignedUrls(paths, 7200);
-    urls?.forEach((u: { path: string | null; signedUrl: string }) => u.path && signed.set(u.path, u.signedUrl));
+    urls?.forEach((u) => {
+      if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl);
+    });
   }
 
   const orders: PortalOrder[] = d.orders.map((o) => ({

@@ -72,7 +72,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const signed = new Map<string, string>();
   if (paths.length) {
     const { data } = await supabase.storage.from("order-files").createSignedUrls(paths, 3600);
-    data?.forEach((d: { path: string | null; signedUrl: string }) => d.path && signed.set(d.path, d.signedUrl));
+    data?.forEach((d) => {
+      if (d.path && d.signedUrl) signed.set(d.path, d.signedUrl);
+    });
   }
 
   const editable = EDITABLE.includes(status) && can(member, "orders.edit");

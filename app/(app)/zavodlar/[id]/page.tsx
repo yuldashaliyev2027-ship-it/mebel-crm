@@ -38,7 +38,18 @@ export default async function FactoryPage({ params }: { params: Promise<{ id: st
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
           {can(member, "factories.edit") ? (
-            <FactoryForm factoryId={f.id} initial={{ ...f, portal_token: undefined }} />
+            <FactoryForm
+              factoryId={f.id}
+              initial={{
+                name: f.name,
+                contact_person: f.contact_person,
+                phone: f.phone,
+                city: f.city,
+                avg_days: f.avg_days,
+                rating: f.rating,
+                notes: f.notes,
+              }}
+            />
           ) : (
             <div className="card space-y-1 text-sm">
               <p>{f.contact_person} {f.phone && <>· {formatPhone(f.phone)}</>}</p>
