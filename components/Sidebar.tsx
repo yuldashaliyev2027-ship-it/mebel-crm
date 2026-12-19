@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { can, ROLE_LABELS, type Permission, type Role } from "@/lib/permissions";
 
@@ -34,6 +35,9 @@ export function Sidebar({
   member: { full_name: string; role: Role; permissions: string[] };
 }) {
   const pathname = usePathname();
+  // Telefonda menyu yashirin turadi, ☰ bosilganda chapdan chiqadi
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
   // Haydovchi uchun "Yetkazish" har doim ko'rinadi (o'z yetkazishlari)
   const visible = NAV.filter(
     (i) =>
@@ -43,7 +47,29 @@ export function Sidebar({
   );
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col bg-sidebar text-slate-200">
+    <>
+      {/* Telefon: tepadagi panel */}
+      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-3 bg-sidebar px-4 text-white md:hidden">
+        <button
+          type="button"
+          aria-label="Menyuni ochish"
+          className="-ml-1 grid h-10 w-10 place-items-center rounded-lg text-2xl hover:bg-white/10"
+          onClick={() => setOpen(true)}
+        >
+          ☰
+        </button>
+        <span className="truncate font-semibold">{companyName}</span>
+      </header>
+
+      {open && (
+        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
+      )}
+
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar text-slate-200 transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:translate-x-0 ${
+        open ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
       <div className="flex items-center gap-2 px-4 py-5">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">
           M
@@ -52,9 +78,17 @@ export function Sidebar({
           <div className="truncate text-sm font-semibold text-white">{companyName}</div>
           <div className="text-xs text-slate-400">Mebel CRM</div>
         </div>
+        <button
+          type="button"
+          aria-label="Menyuni yopish"
+          className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-xl text-slate-400 hover:bg-white/10 md:hidden"
+          onClick={() => setOpen(false)}
+        >
+          ✕
+        </button>
       </div>
 
-      <nav className="flex-1 space-y-0.5 px-2">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2">
         {visible.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           if (item.soon) {
@@ -93,5 +127,6 @@ export function Sidebar({
         </form>
       </div>
     </aside>
+    </>
   );
 }

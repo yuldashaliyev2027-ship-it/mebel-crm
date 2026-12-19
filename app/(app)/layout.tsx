@@ -11,15 +11,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen">
       <Sidebar companyName={company.name} member={member} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col pt-14 md:pt-0">
         {company.plan === "trial" && (
-          <div className="bg-amber-50 px-6 py-2 text-sm text-amber-900">
+          <div className="bg-amber-50 px-4 py-2 text-sm text-amber-900 md:px-6">
             {trialDaysLeft > 0
               ? `Bepul sinov: ${trialDaysLeft} kun qoldi`
               : "Bepul sinov tugadi. Ma'lumotlaringiz saqlangan — davom etish uchun tarif tanlang."}
           </div>
         )}
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>
   );
