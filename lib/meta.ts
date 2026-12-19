@@ -13,6 +13,105 @@ export function metaEnabled(): boolean {
   return Boolean(process.env.META_APP_SECRET && META_VERIFY_TOKEN);
 }
 
+/** "Facebook bilan ulash" tugmasi uchun App ID ham kerak */
+export function metaLoginEnabled(): boolean {
+  return metaEnabled() && Boolean(META_APP_ID);
+}
+
+export const META_SCOPES = [
+  "pages_show_list",
+  "pages_read_engagement",
+  "pages_manage_metadata",
+  "pages_manage_ads",
+  "leads_retrieval",
+  "business_management",
+];
+
+/** Facebook kirish oynasi manzili */
+export function loginUrl(redirectUri: string, state: string): string {
+  const q = new URLSearchParams({
+    client_id: META_APP_ID,
+    redirect_uri: redirectUri,
+    state,
+    response_type: "code",
+  });
+  // "Facebook Login for Business" konfiguratsiyasi bo'lsa — o'sha, aks holda ruxsatlar ro'yxati
+  const configId = process.env.META_LOGIN_CONFIG_ID;
+  if (configId) q.set("config_id", configId);
+  else q.set("scope", META_SCOPES.join(","));
+  return `https://www.facebook.com/v21.0/dialog/oauth?${q}`;
+}
+
+/** Kirishdan qaytgan code → uzoq muddatli (≈60 kun) foydalanuvchi tokeni + ismi */
+export async function exchangeCode(
+  code: string,
+  redirectUri: string,
+): Promise<{ token: string; userId: string; userName: string }> {
+  const secret = process.env.META_APP_SECRET ?? "";
+  const short = await graph<{ access_token: string }>(
+    `/oauth/access_token?${new URLSearchParams({
+      client_id: META_APP_ID,
+      client_secret: secret,
+      redirect_uri: redirectUri,
+      code,
+    })}`,
+  );
+  const long = await graph<{ access_token: string }>(
+    `/oauth/access_token?${new URLSearchParams({
+      grant_type: "fb_exchange_token",
+      client_id: META_APP_ID,
+      client_secret: secret,
+      fb_exchange_token: short.access_token,
+    })}`,
+  ).catch(() => short);
+  const me = await graph<{ id: string; name: string }>(
+    `/me?fields=id,name&access_token=${encodeURIComponent(long.access_token)}`,
+  );
+  return { token: long.access_token, userId: me.id, userName: me.name };
+}
+
+export type FbPage = { id: string; name: string; access_token: string; picture?: string };
+
+/** Foydalanuvchi boshqaradigan sahifalar (sahifa tokenlari bilan — muddatsiz) */
+export async function listPages(userToken: string): Promise<FbPage[]> {
+  const out: FbPage[] = [];
+  let url: string | null =
+    `/me/accounts?fields=id,name,access_token,picture{url}&limit=100&access_token=${encodeURIComponent(userToken)}`;
+  for (let i = 0; url && i < 5; i++) {
+    const r: {
+      data: { id: string; name: string; access_token: string; picture?: { data?: { url?: string } } }[];
+      paging?: { next?: string };
+    } = await graph(url);
+    for (const p of r.data) out.push({ id: p.id, name: p.name, access_token: p.access_token, picture: p.picture?.data?.url });
+    url = r.paging?.next ? r.paging.next.replace("https://graph.facebook.com/v21.0", "") : null;
+  }
+  return out;
+}
+
+export type FbForm = { id: string; name: string; status: string };
+
+export async function listForms(pageId: string, pageToken: string): Promise<FbForm[]> {
+  const r = await graph<{ data: FbForm[] }>(
+    `/${encodeURIComponent(pageId)}/leadgen_forms?fields=id,name,status&limit=100&access_token=${encodeURIComponent(pageToken)}`,
+  );
+  return r.data;
+}
+
+/** Ilovaning o'zini Page → leadgen webhook'iga obuna qilish (Meta panelida qo'lda qilish shart emas) */
+export async function ensureAppSubscription(callbackUrl: string): Promise<void> {
+  if (!META_APP_ID) return; // App ID yo'q bo'lsa — Meta panelida qo'lda sozlangan deb hisoblaymiz
+  const secret = process.env.META_APP_SECRET ?? "";
+  const body = new URLSearchParams({
+    object: "page",
+    callback_url: callbackUrl,
+    fields: "leadgen",
+    verify_token: META_VERIFY_TOKEN,
+    include_values: "true",
+    access_token: `${META_APP_ID}|${secret}`,
+  });
+  await graph<{ success: boolean }>(`/${META_APP_ID}/subscriptions`, { method: "POST", body });
+}
+
 type GraphError = { error?: { message?: string; code?: number } };
 
 async function graph<T>(path: string, init?: RequestInit): Promise<T> {

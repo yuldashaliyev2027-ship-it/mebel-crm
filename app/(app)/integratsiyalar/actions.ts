@@ -3,7 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { requirePerm } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { metaEnabled, resolvePageToken, subscribePage } from "@/lib/meta";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  ensureAppSubscription,
+  listPages,
+  metaEnabled,
+  resolvePageToken,
+  subscribePage,
+} from "@/lib/meta";
 
 export type MetaFormState = { error?: string; ok?: string };
 
@@ -21,6 +29,7 @@ export async function connectMetaPage(_: MetaFormState, formData: FormData): Pro
   let page: { accessToken: string; name: string };
   try {
     page = await resolvePageToken(pageId, token);
+    await ensureAppSubscription(await webhookUrl());
     await subscribePage(pageId, page.accessToken);
   } catch (e) {
     return { error: `Meta rad etdi: ${(e as Error).message}` };
@@ -81,5 +90,65 @@ export async function deleteMetaPage(id: string) {
   const { admin, page } = await ownPage(id);
   if (!page) return;
   await admin.from("meta_pages").delete().eq("id", page.id);
+  revalidatePath("/integratsiyalar");
+}
+
+async function webhookUrl(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  return `https://${host}/api/meta/webhook`;
+}
+
+/** Facebook orqali kirilgandan keyin: tanlangan sahifa va formalarni ulash */
+export async function connectFbPage(pageId: string, _: MetaFormState, formData: FormData): Promise<MetaFormState> {
+  const { company } = await requirePerm("team.manage");
+  const admin = createAdminClient();
+  const { data: conn } = await admin
+    .from("meta_connections").select("user_token").eq("company_id", company.id).maybeSingle();
+  if (!conn) return { error: "Avval Facebook bilan kiring" };
+
+  const formIds = formData.getAll("form_ids").map(String).filter(Boolean);
+  const assignee = String(formData.get("default_assignee") ?? "") || null;
+  if (assignee) {
+    const { data: m } = await admin
+      .from("members").select("id").eq("id", assignee).eq("company_id", company.id).maybeSingle();
+    if (!m) return { error: "Mas'ul xodim topilmadi" };
+  }
+
+  let page;
+  try {
+    page = (await listPages(conn.user_token as string)).find((p) => p.id === pageId);
+    if (!page) return { error: "Bu sahifaga ruxsatingiz yo'q" };
+    await ensureAppSubscription(await webhookUrl());
+    await subscribePage(page.id, page.access_token);
+  } catch (e) {
+    return { error: `Meta rad etdi: ${(e as Error).message}` };
+  }
+
+  const { data: existing } = await admin.from("meta_pages").select("company_id").eq("page_id", pageId).maybeSingle();
+  if (existing && existing.company_id !== company.id) return { error: "Bu sahifa boshqa kompaniyaga ulangan" };
+
+  const { error } = await admin.from("meta_pages").upsert(
+    {
+      company_id: company.id,
+      page_id: page.id,
+      page_name: page.name,
+      access_token: page.access_token,
+      default_assignee: assignee,
+      form_ids: formIds.length ? formIds : null,
+      is_active: true,
+      last_error: null,
+    },
+    { onConflict: "page_id" },
+  );
+  if (error) return { error: error.message };
+  revalidatePath("/integratsiyalar");
+  redirect("/integratsiyalar?fb=sahifa");
+}
+
+/** Facebook akkauntini uzish (ulangan sahifalar ishlashda davom etadi) */
+export async function disconnectFacebook() {
+  const { company } = await requirePerm("team.manage");
+  await createAdminClient().from("meta_connections").delete().eq("company_id", company.id);
   revalidatePath("/integratsiyalar");
 }

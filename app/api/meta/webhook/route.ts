@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse("Forbidden", { status: 403 });
 }
 
-type LeadgenChange = { field: string; value?: { page_id?: string; leadgen_id?: string } };
+type LeadgenChange = { field: string; value?: { page_id?: string; leadgen_id?: string; form_id?: string } };
 type Payload = { object?: string; entry?: { id: string; changes?: LeadgenChange[] }[] };
 
 /** Lid formasi to'ldirilganda Meta shu yerga xabar yuboradi */
@@ -31,11 +31,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const jobs: { pageId: string; leadgenId: string }[] = [];
+  const jobs: Job[] = [];
   for (const entry of payload.entry ?? []) {
     for (const ch of entry.changes ?? []) {
       if (ch.field !== "leadgen" || !ch.value?.leadgen_id) continue;
-      jobs.push({ pageId: ch.value.page_id ?? entry.id, leadgenId: ch.value.leadgen_id });
+      jobs.push({ pageId: ch.value.page_id ?? entry.id, leadgenId: ch.value.leadgen_id, formId: ch.value.form_id });
     }
   }
 
@@ -44,17 +44,21 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-async function processLeads(jobs: { pageId: string; leadgenId: string }[]) {
+type Job = { pageId: string; leadgenId: string; formId?: string };
+
+async function processLeads(jobs: Job[]) {
   const admin = createAdminClient();
   let added = 0;
-  for (const { pageId, leadgenId } of jobs) {
+  for (const { pageId, leadgenId, formId } of jobs) {
     const { data: page } = await admin
       .from("meta_pages")
-      .select("id, access_token")
+      .select("id, access_token, form_ids")
       .eq("page_id", pageId)
       .eq("is_active", true)
       .maybeSingle();
     if (!page) continue;
+    const only = (page.form_ids as string[] | null) ?? [];
+    if (only.length && formId && !only.includes(formId)) continue;
 
     try {
       const lead = await fetchLead(leadgenId, page.access_token as string);
