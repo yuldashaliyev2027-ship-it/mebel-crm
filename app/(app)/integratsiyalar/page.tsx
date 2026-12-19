@@ -23,6 +23,7 @@ import {
   setMetaAssignee,
   toggleMetaPage,
 } from "./actions";
+import { formatDateTimeFull } from "@/lib/format";
 
 type PageRow = {
   id: string;
@@ -257,7 +258,7 @@ export default async function IntegrationsPage({
                     </span>
                     {p.last_lead_at && (
                       <span className="text-slate-500">
-                        · oxirgisi {new Date(p.last_lead_at).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent" })}
+                        · oxirgisi {formatDateTimeFull(p.last_lead_at)}
                       </span>
                     )}
                   </div>

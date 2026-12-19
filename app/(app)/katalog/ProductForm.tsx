@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { CATEGORIES } from "@/lib/orders";
 import { saveProduct, type FormState } from "../zavodlar/actions";
+import { formatNumber } from "@/lib/format";
 
 export type ProductValues = {
   name: string;
@@ -13,7 +14,7 @@ export type ProductValues = {
   cost_price: number | null;
 };
 
-const fmt = (n: number | null | undefined) => (n ? new Intl.NumberFormat("uz-UZ").format(n) : "");
+const fmt = (n: number | null | undefined) => (n ? formatNumber(n) : "");
 
 export function ProductForm({
   productId,

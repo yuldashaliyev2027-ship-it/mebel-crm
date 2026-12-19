@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { contactLabel, formatPhone } from "@/lib/leads";
+import { formatSum } from "@/lib/format";
 
-const sum = (n: number) => new Intl.NumberFormat("uz-UZ").format(n) + " so'm";
+const sum = (n: number) => formatSum(n);
 
 export default async function HomePage({
   searchParams,
@@ -27,9 +28,17 @@ export default async function HomePage({
       .from("orders")
       .select("id", { count: "exact", head: true })
       .not("status", "in", "(delivered,closed,cancelled,draft)"),
-    supabase.from("late_orders").select("id, number, deadline, days_left").order("days_left").limit(5),
+    supabase
+      .from("late_orders")
+      .select("id, number, deadline, days_left, factory_due, factory_after_deadline")
+      .order("days_left")
+      .limit(8),
     can(member, "money.view")
-      ? supabase.from("order_finance").select("customer_debt, profit")
+      ? supabase
+          .from("order_finance")
+          .select("customer_debt, profit, recognized, cost_missing, advance_unconfirmed, status, is_test")
+          .eq("is_test", false)
+          .not("status", "in", "(draft,cancelled)")
       : Promise.resolve({ data: null }),
     can(member, "leads.edit") || can(member, "leads.view_all")
       ? supabase
@@ -43,17 +52,30 @@ export default async function HomePage({
       : Promise.resolve({ data: null }),
   ]);
 
-  const debt = finance.data?.reduce((a, r) => a + Math.max(0, r.customer_debt ?? 0), 0) ?? null;
-  const profit = can(member, "costs.view")
-    ? (finance.data?.reduce((a, r) => a + (r.profit ?? 0), 0) ?? 0)
-    : null;
+  const rows = finance.data ?? [];
+  const debt = finance.data ? rows.reduce((a, r) => a + Math.max(0, r.customer_debt ?? 0), 0) : null;
+  // Yalpi foyda faqat topshirilgan (tan olingan) va tannarxi to'liq buyurtmalardan
+  const canCost = can(member, "costs.view");
+  const recognized = rows.filter((r) => r.recognized);
+  const profit = canCost && finance.data ? recognized.reduce((a, r) => a + (r.profit ?? 0), 0) : null;
+  const profitMissing = canCost ? recognized.filter((r) => r.profit == null).length : 0;
+  const costMissing = canCost ? rows.filter((r) => (r.cost_missing ?? 0) > 0).length : 0;
+  const advPending = rows.reduce((a, r) => a + (r.advance_unconfirmed ?? 0), 0);
 
   const tiles = [
     { label: "Yangi lidlar", value: String(leads.count ?? 0) },
     { label: "Faol buyurtmalar", value: String(activeOrders.count ?? 0) },
     { label: "Kechikish xavfi", value: String(late.data?.length ?? 0), warn: (late.data?.length ?? 0) > 0 },
     ...(debt !== null ? [{ label: "Mijozlar qarzi", value: sum(debt) }] : []),
-    ...(profit !== null ? [{ label: "Sof foyda (jami)", value: sum(profit) }] : []),
+    ...(profit !== null
+      ? [{
+          label: "Yalpi foyda (topshirilgan)",
+          value: sum(profit),
+          note: profitMissing > 0 ? `${profitMissing} ta buyurtmada tannarx yo'q — to'liq emas` : undefined,
+          warn: profitMissing > 0,
+        }]
+      : []),
+    ...(advPending > 0 ? [{ label: "Tasdiqlanmagan avans", value: sum(advPending), note: "kassaga kirmagan", warn: true }] : []),
   ];
 
   return (
@@ -66,11 +88,19 @@ export default async function HomePage({
 
       <h1 className="text-2xl font-bold">Xayrli kun, {member.full_name.split(" ")[0]}!</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      {costMissing > 0 && (
+        <Link href="/buyurtmalar" className="block rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+          {costMissing} ta buyurtmada tannarx kiritilmagan yoki shubhali (1 000 so&apos;mdan kam). Foyda bu buyurtmalar
+          uchun hisoblanmaydi — zavod narxini kiriting.
+        </Link>
+      )}
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
         {tiles.map((t) => (
           <div key={t.label} className={`card ${"warn" in t && t.warn ? "border-amber-300 bg-amber-50" : ""}`}>
             <div className="text-xs text-slate-500">{t.label}</div>
             <div className="mt-1 text-xl font-bold">{t.value}</div>
+            {"note" in t && t.note && <div className="mt-1 text-xs text-amber-800">{t.note}</div>}
           </div>
         ))}
       </div>
@@ -111,10 +141,15 @@ export default async function HomePage({
         {late.data && late.data.length > 0 ? (
           <ul className="divide-y divide-slate-100 text-sm">
             {late.data.map((o) => (
-              <li key={o.id} className="flex justify-between py-2">
-                <span className="font-medium">{o.number}</span>
-                <span className={o.days_left < 0 ? "text-red-600" : "text-amber-700"}>
-                  {o.days_left < 0 ? `${-o.days_left} kun kechikdi` : `${o.days_left} kun qoldi`}
+              <li key={o.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <Link href={`/buyurtmalar/${o.id}`} className="font-medium hover:text-brand-600">{o.number}</Link>
+                <span className="flex flex-wrap gap-3">
+                  {o.factory_after_deadline && (
+                    <span className="text-red-600">Zavod muddati mijoz sanasidan kech</span>
+                  )}
+                  <span className={o.days_left < 0 ? "text-red-600" : "text-amber-700"}>
+                    {o.days_left < 0 ? `${-o.days_left} kun kechikdi` : `${o.days_left} kun qoldi`}
+                  </span>
                 </span>
               </li>
             ))}

@@ -6,6 +6,7 @@ import { formatPhone } from "@/lib/leads";
 import { telegramEnabled } from "@/lib/telegram";
 import { categoriesOf, lostReasonsOf, type CompanySettings } from "@/lib/settings";
 import { CompanyForm, ListsForm, SalesForm } from "./Forms";
+import { formatDate } from "@/lib/format";
 
 const SECTIONS = [
   { id: "kompaniya", label: "Kompaniya" },
@@ -134,7 +135,7 @@ export default async function SettingsPage() {
                 <p className="text-xs text-slate-500">
                   {c.plan === "trial"
                     ? trialLeft > 0 ? `Tugashiga ${trialLeft} kun qoldi` : "Sinov muddati tugagan"
-                    : `Kompaniya ${new Date(c.created_at).toLocaleDateString("uz-UZ")} dan beri`}
+                    : `Kompaniya ${formatDate(c.created_at)} dan beri`}
                 </p>
               </div>
               <span className="rounded-full bg-white px-3 py-1 text-xs text-slate-600 ring-1 ring-slate-200">Tarif tanlash tez orada</span>

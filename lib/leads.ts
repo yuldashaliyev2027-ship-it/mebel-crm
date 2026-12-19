@@ -1,6 +1,7 @@
 // Lidlar uchun umumiy ro'yxatlar va formatlash (server va client ikkalasida ishlaydi)
 
 export type LeadStage = "new" | "contacted" | "offer" | "won" | "lost";
+import { tashkentDayNumber } from "./format";
 export type LeadSource =
   | "instagram"
   | "zayd_market"
@@ -64,10 +65,8 @@ export function formatPhone(p: string | null | undefined): string {
   return `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}`;
 }
 
-export function formatSum(n: number | null | undefined): string {
-  if (n == null) return "";
-  return new Intl.NumberFormat("uz-UZ").format(n) + " so'm";
-}
+// Deterministik (hydration xavfsiz) — lib/format.ts
+export { formatSum } from "./format";
 
 /** "15 000 000", "15 mln", "15m" → 15000000 */
 export function parseSum(raw: string | null | undefined): number | null {
@@ -84,8 +83,7 @@ export function parseSum(raw: string | null | undefined): number | null {
 /** Toshkent vaqti bo'yicha "bugun", "ertaga", "3 kun kechikdi" */
 export function contactLabel(iso: string | null): { text: string; tone: "late" | "today" | "later" } | null {
   if (!iso) return null;
-  const day = (d: Date) =>
-    Math.floor(new Date(d.toLocaleString("en-US", { timeZone: "Asia/Tashkent" })).setHours(0, 0, 0, 0) / 86_400_000);
+  const day = (d: Date) => tashkentDayNumber(d);
   const diff = day(new Date(iso)) - day(new Date());
   if (diff < 0) return { text: `${-diff} kun kechikdi`, tone: "late" };
   if (diff === 0) return { text: "Bugun", tone: "today" };

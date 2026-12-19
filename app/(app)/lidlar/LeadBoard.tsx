@@ -18,6 +18,7 @@ import { LostReasonDialog } from "./LostReasonDialog";
 export type BoardLead = {
   id: string;
   full_name: string;
+  is_test?: boolean;
   phone: string | null;
   source: LeadSource;
   stage: LeadStage;
@@ -197,6 +198,9 @@ function LeadCard({
     >
       <Link href={`/lidlar/${lead.id}`} className="block font-medium hover:text-brand-600">
         {lead.full_name}
+        {lead.is_test && (
+          <span className="ml-1 rounded bg-slate-200 px-1 py-0.5 align-middle text-[10px] font-semibold text-slate-600">TEST</span>
+        )}
       </Link>
       {lead.interest && <p className="mt-0.5 line-clamp-2 text-slate-600">{lead.interest}</p>}
 

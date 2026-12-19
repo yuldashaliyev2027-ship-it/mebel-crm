@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm, requirePerm } from "@/lib/session";
 import { normalizePhone } from "@/lib/leads";
-import { ORDER_STATUS, type OrderInput, type OrderStatus } from "@/lib/orders";
+import { MIN_COST, ORDER_STATUS, type OrderInput, type OrderStatus } from "@/lib/orders";
 import { kickDispatch } from "@/lib/telegram";
 
 export async function saveOrder(input: OrderInput): Promise<{ id?: string; error?: string }> {
@@ -13,6 +13,12 @@ export async function saveOrder(input: OrderInput): Promise<{ id?: string; error
   if (!input.items.length) return { error: "Kamida bitta mahsulot qo'shing" };
   if (input.items.some((i) => !i.title.trim())) return { error: "Har bir qatorda mahsulot nomi bo'lsin" };
   if (input.items.some((i) => !(i.qty > 0))) return { error: "Soni 1 dan kam bo'lmasin" };
+  if (input.items.some((i) => i.cost_price != null && i.cost_price > 0 && i.cost_price < MIN_COST))
+    return { error: "Tannarx 1 000 so'mdan kam bo'lishi mumkin emas. Zavod narxini kiriting yoki bo'sh qoldiring." };
+  const expectedAdvance =
+    input.expected_advance != null && Number.isFinite(input.expected_advance) && input.expected_advance > 0
+      ? Math.round(input.expected_advance)
+      : null;
 
   const customer = { ...input.customer };
   if (!customer.id && !input.lead_id) {
@@ -24,10 +30,16 @@ export async function saveOrder(input: OrderInput): Promise<{ id?: string; error
 
   const supabase = await createClient();
   kickDispatch();
+  const { expected_advance: _ea, ...rest } = input;
   const { data, error } = await supabase.rpc("save_order", {
-    p: { ...input, customer, company_id: company.id },
+    p: { ...rest, customer, company_id: company.id },
   });
   if (error) return { error: error.message };
+
+  // Tashqi avans faqat "kutilmoqda" sifatida saqlanadi; kirim — vakolatli xodim to'lov kiritganda
+  if (!input.id && expectedAdvance) {
+    await supabase.from("orders").update({ expected_advance: expectedAdvance }).eq("id", data as string);
+  }
 
   revalidatePath("/buyurtmalar");
   revalidatePath("/");

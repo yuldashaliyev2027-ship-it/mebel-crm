@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
+import { formatDateTimeFull } from "@/lib/format";
 
 const ENTITY: Record<string, string> = {
   members: "Xodim",
@@ -42,7 +43,7 @@ export default async function LogPage() {
           <details key={r.id} className="px-4 py-3 text-sm">
             <summary className="cursor-pointer">
               <span className="text-slate-500">
-                {new Date(r.created_at).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent" })}
+                {formatDateTimeFull(r.created_at)}
               </span>{" "}
               · <b>{who.get(r.actor_id) ?? "Tizim"}</b> {ENTITY[r.entity] ?? r.entity}{" "}
               {ACTION[r.action] ?? r.action}

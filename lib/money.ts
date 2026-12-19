@@ -43,12 +43,5 @@ export function tashkentToday(offsetDays = 0): string {
   return new Date(Date.now() + 5 * 3_600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("uz-UZ", {
-    timeZone: "Asia/Tashkent",
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+// Deterministik (hydration xavfsiz) — lib/format.ts
+export { formatDateTime } from "./format";

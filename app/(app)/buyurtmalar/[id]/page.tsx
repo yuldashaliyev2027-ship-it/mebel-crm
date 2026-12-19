@@ -15,6 +15,7 @@ import { PaymentPanel, type PaymentRow } from "./PaymentPanel";
 import { ScheduleForm } from "../../yetkazish/ScheduleForm";
 import { DELIVERY_STATUS, formatDateTime, type DeliveryStatus, type PaymentKind, type PaymentMethod } from "@/lib/money";
 import type { ProductionStage } from "@/lib/production";
+import { formatDate } from "@/lib/format";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -121,7 +122,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </span>
           </h1>
           <p className="text-sm text-slate-600">
-            {new Date(order.created_at).toLocaleDateString("uz-UZ", { timeZone: "Asia/Tashkent" })} · Menejer:{" "}
+            {formatDate(order.created_at)} · Menejer:{" "}
             {manager?.full_name ?? "—"}
             {order.lead_id && (
               <> · <Link href={`/lidlar/${order.lead_id}`} className="text-brand-600 hover:underline">lid</Link></>
@@ -145,6 +146,43 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         />
       )}
 
+      {(() => {
+        const active = !["delivered", "closed", "cancelled"].includes(status);
+        const factoryLate = !!order.factory_due && !!order.deadline && order.factory_due > order.deadline
+          && ["sent_to_factory", "in_production"].includes(status);
+        const costMissing = canCost && status !== "cancelled" ? (fin?.cost_missing ?? 0) : 0;
+        const advPending = fin?.advance_unconfirmed ?? 0;
+        if (!factoryLate && !(active && !order.deadline) && !costMissing && !advPending) return null;
+        return (
+          <div className="space-y-2 text-sm">
+            {factoryLate && (
+              <p className="rounded-lg bg-rose-50 px-4 py-3 text-rose-800">
+                Zavod muddati ({formatDate(order.factory_due)}) mijozga va&apos;da qilingan sanadan ({formatDate(order.deadline)})
+                kech. Mijoz bilan muddatni qayta kelishing yoki zavod bilan tezlashtirishni gaplashing.
+              </p>
+            )}
+            {active && !order.deadline && (
+              <p className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+                Mijozga va&apos;da qilingan muddat kiritilmagan — kechikish xavfini nazorat qilib bo&apos;lmaydi.
+              </p>
+            )}
+            {costMissing > 0 && (
+              <p className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+                {costMissing} ta mahsulotda tannarx kiritilmagan
+                {(fin?.cost_suspicious ?? 0) > 0 ? ` (${fin?.cost_suspicious} tasida 1 000 so'mdan kam qiymat turibdi)` : ""} —
+                foyda hisoblanmaydi. Zavodning haqiqiy narxini kiriting.
+              </p>
+            )}
+            {advPending > 0 && (
+              <p className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+                Tashqi manbada {formatSum(fin?.expected_advance ?? 0)} avans ko&apos;rsatilgan, kassada {formatSum(advPending)} tasdiqlanmagan.
+                Pul tushganini (chek yoki karta tushumi) tekshirib, pastda &quot;Avansni tasdiqlash&quot; orqali kiriting.
+              </p>
+            )}
+          </div>
+        );
+      })()}
+
       <div className="grid gap-4 md:grid-cols-3">
         <section className="card space-y-1 text-sm">
           <h2 className="mb-1 font-semibold">Mijoz</h2>
@@ -153,7 +191,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <a href={`tel:${customer.phone}`} className="text-brand-600 hover:underline">{formatPhone(customer.phone)}</a>
           )}
           <p className="text-slate-600">{order.delivery_address ?? customer?.address ?? "Manzil yo'q"}</p>
-          <p>Muddat: <b>{order.deadline ?? "belgilanmagan"}</b></p>
+          <p>Muddat: <b>{order.deadline ? formatDate(order.deadline) : "belgilanmagan"}</b></p>
+          {order.factory_due && <p className="text-slate-600">Zavod muddati: {formatDate(order.factory_due)}</p>}
           {customer && (
             <div className="pt-2">
               <TelegramLink
@@ -203,8 +242,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {canCost && (
             <>
               <hr className="my-2 border-slate-100" />
-              <Row label="Tannarx" value={fin?.cost_total != null ? formatSum(fin.cost_total) : "kiritilmagan"} />
-              <Row label="Zavodga qarz" value={formatSum(fin?.factory_debt ?? 0)} />
+              <Row
+                label="Tannarx"
+                value={fin?.cost_total != null ? formatSum(fin.cost_total) : (fin?.cost_missing ?? 0) > 0 && (fin?.items_count ?? 0) > (fin?.cost_missing ?? 0) ? `to'liq emas (${fin?.cost_missing} ta mahsulotda yo'q)` : "kiritilmagan"}
+                tone={fin?.cost_total == null ? "text-amber-700" : undefined}
+              />
+              <Row label="Zavodga qarz" value={fin?.factory_debt != null ? formatSum(fin.factory_debt) : "—"} />
               <Row
                 label="Foyda"
                 value={fin?.profit != null ? formatSum(fin.profit) : "—"}
@@ -225,6 +268,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           canEdit={can(member, "money.edit")}
           canCost={canCost}
           acceptsPayments={!["draft", "cancelled", "closed"].includes(status)}
+          pendingAdvance={fin?.advance_unconfirmed ?? 0}
         />
       )}
 

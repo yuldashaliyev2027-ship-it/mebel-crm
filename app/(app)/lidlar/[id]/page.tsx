@@ -18,6 +18,7 @@ import { assignableStaff, toTashkentLocal } from "../staff";
 import { StageActions } from "./StageActions";
 import { NoteForm } from "./NoteForm";
 import { companyLists } from "@/lib/settings";
+import { formatDateTime } from "@/lib/format";
 
 const EVENT_ICON: Record<string, string> = {
   created: "＋",
@@ -187,13 +188,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                       </p>
                       <p className="text-xs text-slate-500">
                         {author?.full_name ?? "Tizim"} ·{" "}
-                        {new Date(e.created_at).toLocaleString("uz-UZ", {
-                          timeZone: "Asia/Tashkent",
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(e.created_at)}
                       </p>
                     </div>
                   </li>

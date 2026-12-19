@@ -5,6 +5,7 @@ import { SOURCE_LABEL, type LeadSource } from "@/lib/leads";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { AreaChart, Columns, Donut, HBars, PALETTE, Ring, compact } from "./charts";
 import { saveTarget } from "./actions";
+import { formatNumber } from "@/lib/format";
 
 type Data = {
   today: string;
@@ -20,6 +21,9 @@ type Data = {
     active: number;
     debt: number | null;
     profit: number | null; profit_prev: number | null;
+    profit_missing?: number | null; expenses?: number | null; net_profit?: number | null;
+    pipeline_profit?: number | null; cost_missing_orders?: number | null;
+    advance_unconfirmed?: number | null; advance_unconfirmed_n?: number | null;
   };
   monthly: { m: string; revenue: number | null; sales: number; leads: number; won: number }[];
   sources: { source: LeadSource; total: number; won: number }[];
@@ -31,6 +35,7 @@ type Data = {
   alerts: {
     overdue: number; due_soon: number; factory_late: number; calls_today: number;
     unassigned: number; debtors: number | null; deliveries_today: number;
+    factory_after_deadline?: number; no_deadline?: number;
   };
 };
 
@@ -42,7 +47,7 @@ const SOURCE_COLOR: Record<string, string> = {
 };
 const STATUS_ORDER: OrderStatus[] = ["confirmed", "sent_to_factory", "in_production", "ready", "delivering", "delivered"];
 
-const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(Math.round(n));
+const fmt = (n: number) => formatNumber(n);
 
 function delta(cur: number | null, prev: number | null) {
   if (cur === null || prev === null) return null;
@@ -107,7 +112,6 @@ export default async function DashboardPage() {
   const conv = k.leads ? (k.won / k.leads) * 100 : 0;
   const convPrev = k.leads_prev ? (k.won_prev / k.leads_prev) * 100 : 0;
   const avgCheck = k.orders ? k.sales / k.orders : 0;
-  const margin = k.profit !== null && k.sales ? (k.profit / k.sales) * 100 : null;
 
   const statusParts = STATUS_ORDER.map((s, i) => ({
     label: ORDER_STATUS[s].label, value: d.statuses[s] ?? 0, color: PALETTE[i % PALETTE.length],
@@ -125,7 +129,11 @@ export default async function DashboardPage() {
   const alerts = [
     a.overdue > 0 && { tone: "rose", text: `${a.overdue} ta buyurtma muddati o'tgan`, href: "/buyurtmalar" },
     a.factory_late > 0 && { tone: "rose", text: `${a.factory_late} ta buyurtma zavodda kechikyapti`, href: "/ishlab-chiqarish" },
+    (a.factory_after_deadline ?? 0) > 0 && { tone: "rose", text: `${a.factory_after_deadline} ta buyurtmada zavod muddati mijozga va'da qilingan sanadan kech`, href: "/buyurtmalar" },
     a.due_soon > 0 && { tone: "amber", text: `${a.due_soon} ta buyurtma muddatiga 3 kun qoldi`, href: "/buyurtmalar" },
+    (a.no_deadline ?? 0) > 0 && { tone: "amber", text: `${a.no_deadline} ta faol buyurtmada mijoz muddati kiritilmagan`, href: "/buyurtmalar" },
+    (k.cost_missing_orders ?? 0) > 0 && { tone: "amber", text: `${k.cost_missing_orders} ta buyurtmada tannarx kiritilmagan — foyda hisoblanmaydi`, href: "/buyurtmalar" },
+    (k.advance_unconfirmed_n ?? 0) > 0 && { tone: "amber", text: `${k.advance_unconfirmed_n} ta buyurtmada avans kassada tasdiqlanmagan (${compact(k.advance_unconfirmed ?? 0)} so'm)`, href: "/buyurtmalar" },
     a.unassigned > 0 && { tone: "amber", text: `${a.unassigned} ta yangi lidga mas'ul biriktirilmagan`, href: "/lidlar" },
     a.calls_today > 0 && { tone: "sky", text: `Bugun ${a.calls_today} ta mijozga qo'ng'iroq qilish kerak`, href: "/lidlar" },
     a.deliveries_today > 0 && { tone: "sky", text: `Bugun ${a.deliveries_today} ta yetkazish rejada`, href: "/yetkazish" },
@@ -189,8 +197,8 @@ export default async function DashboardPage() {
         <Kpi label="O'rtacha chek" value={compact(avgCheck)} sub="so'm" />
         {k.profit !== null ? (
           <Kpi
-            label="Sof foyda (oy)" value={compact(k.profit)} d={delta(k.profit, k.profit_prev)}
-            sub={margin !== null ? `marja ${margin.toFixed(1)}%` : undefined}
+            label="Yalpi foyda (oy)" value={compact(k.profit)} d={delta(k.profit, k.profit_prev)}
+            sub={(k.profit_missing ?? 0) > 0 ? `⚠ ${k.profit_missing} ta buyurtmada tannarx yo'q` : "topshirilgan buyurtmalar"}
           />
         ) : k.debt !== null ? (
           <Kpi label="Mijozlar qarzi" value={compact(k.debt)} sub="so'm" />
@@ -198,6 +206,28 @@ export default async function DashboardPage() {
           <Kpi label="Faol buyurtmalar" value={String(k.active)} />
         )}
       </div>
+
+      {(k.profit !== null || k.expenses != null || k.advance_unconfirmed != null) && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {k.profit !== null && (
+            <Kpi
+              label="Sof foyda (oy)"
+              value={k.net_profit != null ? compact(k.net_profit) : "Ishonchsiz"}
+              sub={k.net_profit != null ? "yalpi foyda − xarajatlar" : "tannarx to'liq kiritilmagan"}
+            />
+          )}
+          {k.expenses != null && <Kpi label="Xarajatlar (oy)" value={compact(k.expenses)} sub="buyurtmaga bog'lanmagan" />}
+          {k.pipeline_profit != null && (
+            <Kpi label="Kutilayotgan foyda" value={compact(k.pipeline_profit)} sub="ishdagi buyurtmalar (tannarxi borlari)" />
+          )}
+          {k.advance_unconfirmed != null && (
+            <Kpi
+              label="Tasdiqlanmagan avans" value={compact(k.advance_unconfirmed)}
+              sub={(k.advance_unconfirmed_n ?? 0) > 0 ? `${k.advance_unconfirmed_n} ta buyurtma — kassaga kirmagan` : "hammasi tasdiqlangan"}
+            />
+          )}
+        </div>
+      )}
 
       {/* 2-qator */}
       <div className="grid gap-4 lg:grid-cols-3">

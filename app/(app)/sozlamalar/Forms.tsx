@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveCompany, saveLists, saveSales, type SettingsState } from "./actions";
+import { formatNumber } from "@/lib/format";
 
 function Status({ s }: { s: SettingsState }) {
   if (s.error) return <p className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{s.error}</p>;
@@ -9,7 +10,7 @@ function Status({ s }: { s: SettingsState }) {
   return null;
 }
 
-const fmt = (n: number | null) => (n ? new Intl.NumberFormat("uz-UZ").format(n) : "");
+const fmt = (n: number | null) => (n ? formatNumber(n) : "");
 
 export function CompanyForm({ v, readOnly }: { v: { name: string; phone: string; address: string }; readOnly: boolean }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveCompany, {});

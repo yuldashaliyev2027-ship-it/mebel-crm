@@ -87,7 +87,8 @@ export default async function NewOrderPage({
           </p>
           {ext.advance ? (
             <p className="mt-1">
-              Avans: <b>{formatSum(ext.advance)}</b> — buyurtma tasdiqlangach, mijoz to&apos;lagan bo&apos;lsa, &quot;To&apos;lovlar&quot;ga kiriting.
+              Avans: <b>{formatSum(ext.advance)}</b> — &quot;kutilayotgan avans&quot; sifatida saqlanadi, kassaga avtomatik
+              yozilmaydi. Pul tushganini tekshirib, buyurtma kartasida &quot;Avansni tasdiqlash&quot;ni bosing.
             </p>
           ) : null}
         </div>
@@ -104,6 +105,7 @@ export default async function NewOrderPage({
               : { full_name: "", phone: "" },
           delivery_address: cust?.address ?? extAddress,
           items: extItems,
+          expected_advance: ext?.advance ?? null,
           notes: ext?.no
             ? `Mebel Market buyurtmasi №${ext.no}${ext.advance ? ` · avans ${formatSum(ext.advance)}` : ""}`
             : undefined,

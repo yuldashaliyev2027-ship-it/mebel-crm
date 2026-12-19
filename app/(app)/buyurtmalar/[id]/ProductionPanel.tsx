@@ -14,6 +14,7 @@ import {
   type ProductionStage,
 } from "@/lib/production";
 import { setFactoryDue, setStage } from "../../ishlab-chiqarish/actions";
+import { formatDateTime } from "@/lib/format";
 
 export type StageEntry = {
   id: string;
@@ -27,7 +28,7 @@ export type StageEntry = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  formatDateTime(iso);
 
 export function ProductionPanel({
   orderId,

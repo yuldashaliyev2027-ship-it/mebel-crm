@@ -12,6 +12,7 @@ import {
 } from "@/lib/production";
 import { formatSize } from "@/lib/orders";
 import { portalUpdate, type PortalState } from "./actions";
+import { formatDateTime } from "@/lib/format";
 
 export type PortalOrder = {
   id: string;
@@ -140,7 +141,7 @@ export function PortalOrderCard({ token, order }: { token: string; order: Portal
                 <li key={idx}>
                   <b>{STAGE_LABEL[h.stage]}</b>{" "}
                   <span className="text-xs text-slate-500">
-                    {new Date(h.started_at).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                    {formatDateTime(h.started_at)}
                     {h.by_factory ? " · zavod" : " · sotuvchi"}
                   </span>
                   {h.note && <p className="whitespace-pre-wrap text-slate-600">{h.note}</p>}

@@ -35,6 +35,7 @@ export function PaymentPanel({
   canEdit,
   canCost,
   acceptsPayments,
+  pendingAdvance = 0,
 }: {
   orderId: string;
   payments: PaymentRow[];
@@ -44,6 +45,8 @@ export function PaymentPanel({
   canCost: boolean;
   /** Qoralama/bekor/yopilgan buyurtmaga mijoz to'lovi olinmaydi */
   acceptsPayments: boolean;
+  /** Tashqi manba aytgan, kassada tasdiqlanmagan avans (avtomatik kirim qilinmaydi) */
+  pendingAdvance?: number;
 }) {
   const router = useRouter();
   const options = ORDER_PAYMENT_OPTIONS.filter(
@@ -137,6 +140,24 @@ export function PaymentPanel({
         </ul>
       ) : (
         <p className="text-sm text-slate-500">Hali to&apos;lov yo&apos;q.</p>
+      )}
+
+      {canEdit && pendingAdvance > 0 && options.some((o) => o.key === "in-advance") && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <span>Kutilayotgan avans: <b>{formatSum(pendingAdvance)}</b> — pul tushganini tekshirgandan keyin tasdiqlang.</span>
+          <button
+            type="button"
+            className="btn-ghost px-2 py-1 text-xs"
+            onClick={() => {
+              setOpt("in-advance");
+              setAmount(pendingAdvance);
+              setNote("Tashqi buyurtma avansi — to'lov dalili tekshirildi");
+              setFormKey((k) => k + 1);
+            }}
+          >
+            Avansni tasdiqlash
+          </button>
+        </div>
       )}
 
       {canEdit && options.length > 0 && (

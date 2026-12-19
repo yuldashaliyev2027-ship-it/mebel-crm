@@ -21,7 +21,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   let query = supabase
     .from("leads")
     .select(
-      "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, lost_reason, updated_at, assignee:members!assigned_to(full_name)",
+      "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, lost_reason, updated_at, is_test, assignee:members!assigned_to(full_name)",
     )
     .or(`stage.in.(new,contacted,offer),updated_at.gte.${since}`)
     .order("next_contact_at", { ascending: true, nullsFirst: false })

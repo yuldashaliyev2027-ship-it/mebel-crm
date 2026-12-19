@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatPhone, formatSum, parseSum } from "@/lib/leads";
 import type { OrderInput, OrderItemInput } from "@/lib/orders";
+import { MIN_COST } from "@/lib/orders";
 import { saveOrder } from "./actions";
+import { formatNumber } from "@/lib/format";
 
 export type CatalogProduct = {
   id: string;
@@ -39,7 +41,7 @@ function MoneyInput({
   id?: string;
   placeholder?: string;
 }) {
-  const [text, setText] = useState(value ? new Intl.NumberFormat("uz-UZ").format(value) : "");
+  const [text, setText] = useState(value ? formatNumber(value) : "");
   return (
     <input
       id={id}
@@ -53,7 +55,7 @@ function MoneyInput({
       }}
       onBlur={() => {
         const n = parseSum(text);
-        setText(n ? new Intl.NumberFormat("uz-UZ").format(n) : "");
+        setText(n ? formatNumber(n) : "");
       }}
     />
   );
@@ -133,6 +135,10 @@ export function OrderForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (canCost && rows.some((r) => r.cost_price != null && r.cost_price > 0 && r.cost_price < MIN_COST)) {
+      setError(`Tannarx ${formatNumber(MIN_COST)} so'mdan kam bo'lishi mumkin emas. Zavod narxini kiriting yoki maydonni bo'sh qoldiring.`);
+      return;
+    }
     const input: OrderInput = {
       id: initial.id ?? null,
       lead_id: lead?.id ?? initial.lead_id ?? null,
@@ -141,6 +147,7 @@ export function OrderForm({
       deadline: deadline || null,
       delivery_address: address || null,
       notes: notes || null,
+      expected_advance: initial.expected_advance ?? null,
       discount: discount ?? 0,
       items: rows
         .filter((r) => r.title.trim())

@@ -78,5 +78,10 @@ export type OrderInput = {
   delivery_address?: string | null;
   notes?: string | null;
   discount?: number | null;
+  /** Tashqi manba (Mebel Market) aytgan avans — kassaga avtomatik yozilmaydi */
+  expected_advance?: number | null;
   items: OrderItemInput[];
 };
+
+/** Bundan kichik tannarx "kiritilmagan" hisoblanadi (bazadagi _cost_guard bilan bir xil) */
+export const MIN_COST = 1000;
