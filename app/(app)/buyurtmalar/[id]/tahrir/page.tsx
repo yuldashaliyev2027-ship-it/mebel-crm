@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
@@ -38,9 +39,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
       </div>
     );
   }
-
-  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
-  const customer = one(order.customer as { id: string; full_name: string; phone: string } | null);
+  const customer = one<{ id: string; full_name: string; phone: string }>(order.customer);
 
   return (
     <div className="max-w-4xl space-y-4">
@@ -58,7 +57,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
           discount: order.discount,
           items: (items ?? []).map((i) => ({
             ...i,
-            cost_price: one(i.cost as { cost_price: number } | { cost_price: number }[] | null)?.cost_price ?? null,
+            cost_price: one<{ cost_price: number }>(i.cost)?.cost_price ?? null,
             cost: undefined,
           })),
         }}

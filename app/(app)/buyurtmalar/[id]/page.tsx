@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
@@ -56,16 +57,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       .order("scheduled_at", { ascending: false }),
   ]);
   if (!order) notFound();
-
-  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
-  const customer = one(
-    order.customer as {
+  const customer = one<{
       id: string; full_name: string; phone: string; address: string | null;
       telegram_chat_id: number | null; telegram_link_code: string;
-    } | null,
-  );
-  const factory = one(order.factory as { name: string; phone: string | null; contact_person: string | null } | null);
-  const manager = one(order.manager as { full_name: string } | null);
+    }>(order.customer);
+  const factory = one<{ name: string; phone: string | null; contact_person: string | null }>(order.factory);
+  const manager = one<{ full_name: string }>(order.manager);
   const status = order.status as OrderStatus;
 
   // Eskizlar uchun vaqtinchalik havolalar (1 soat)
@@ -86,7 +83,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     finished_at: s.finished_at,
     note: s.note,
     by_factory: s.changed_by_factory,
-    author: one(s.author as { full_name: string } | { full_name: string }[] | null)?.full_name ?? null,
+    author: one<{ full_name: string }>(s.author)?.full_name ?? null,
     photos: ((s.photos as string[]) ?? []).map((p) => signed.get(p)).filter((u): u is string => !!u),
   }));
   const inFactory = ["sent_to_factory", "in_production", "ready"].includes(status);
@@ -95,7 +92,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         ...p,
         kind: p.kind as PaymentKind,
         method: p.method as PaymentMethod,
-        author: one(p.author as { full_name: string } | { full_name: string }[] | null)?.full_name ?? null,
+        author: one<{ full_name: string }>(p.author)?.full_name ?? null,
       }))
     : null;
   const activeDelivery = (deliveries ?? []).some((d) => d.status === "planned" || d.status === "on_the_way");
@@ -241,7 +238,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <div>
                   <span className={`mr-2 rounded px-2 py-0.5 text-xs ${st.badge}`}>{st.label}</span>
                   {formatDateTime(d.scheduled_at)}
-                  {one(d.driver as { full_name: string } | null)?.full_name && <> · {one(d.driver as { full_name: string } | null)?.full_name}</>}
+                  {one<{ full_name: string }>(d.driver)?.full_name && <> · {one<{ full_name: string }>(d.driver)?.full_name}</>}
                   {d.collected_amount > 0 && <span className="text-emerald-700"> · olindi {formatSum(d.collected_amount)}</span>}
                   {d.failed_reason && <p className="text-rose-700">Sabab: {d.failed_reason}</p>}
                   {d.note && <p className="text-slate-600">{d.note}</p>}
@@ -282,7 +279,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </thead>
           <tbody className="divide-y divide-slate-100">
             {items?.map((i) => {
-              const cost = one(i.cost as { cost_price: number } | { cost_price: number }[] | null);
+              const cost = one<{ cost_price: number }>(i.cost);
               const url = i.sketch_url ? signed.get(i.sketch_url) : null;
               return (
                 <tr key={i.id}>

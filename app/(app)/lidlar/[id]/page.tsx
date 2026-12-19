@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
@@ -52,8 +53,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const canEdit = can(member, "leads.edit");
   const staff = canEdit ? await assignableStaff(member) : [];
   const stage = lead.stage as LeadStage;
-  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
-  const assignee = one(lead.assignee as { full_name: string } | { full_name: string }[] | null);
+  const assignee = one<{ full_name: string }>(lead.assignee);
 
   return (
     <div className="space-y-4">
@@ -140,7 +140,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <h2 className="mb-3 font-semibold">Tarix</h2>
             <ol className="space-y-3">
               {events?.map((e) => {
-                const author = one(e.author as { full_name: string } | { full_name: string }[] | null);
+                const author = one<{ full_name: string }>(e.author);
                 return (
                   <li key={e.id} className="flex gap-3 text-sm">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs">

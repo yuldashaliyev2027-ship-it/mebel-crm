@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
@@ -37,7 +38,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   if (q) query = query.ilike("number", `%${q.replace(/[%,()]/g, "")}%`);
 
   const { data: orders, error } = await query;
-  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
   const today = new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10);
 
   const href = (patch: Partial<Search>) => {
@@ -100,7 +100,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </thead>
           <tbody className="divide-y divide-slate-100">
             {orders?.map((o) => {
-              const c = one(o.customer as { full_name: string; phone: string } | null);
+              const c = one<{ full_name: string; phone: string }>(o.customer);
               const st = ORDER_STATUS[o.status as OrderStatus];
               const late = o.deadline && o.deadline < today && !["delivered", "closed", "cancelled"].includes(o.status);
               return (
@@ -119,8 +119,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="px-4 py-3 text-right">{formatSum(o.sale_total - o.discount)}</td>
                   <td className={`px-4 py-3 ${late ? "font-medium text-rose-600" : ""}`}>{o.deadline ?? "—"}</td>
-                  <td className="px-4 py-3">{one(o.factory as { name: string } | null)?.name ?? "—"}</td>
-                  <td className="px-4 py-3">{one(o.manager as { full_name: string } | null)?.full_name ?? "—"}</td>
+                  <td className="px-4 py-3">{one<{ name: string }>(o.factory)?.name ?? "—"}</td>
+                  <td className="px-4 py-3">{one<{ full_name: string }>(o.manager)?.full_name ?? "—"}</td>
                 </tr>
               );
             })}

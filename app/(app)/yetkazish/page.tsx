@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
@@ -35,12 +36,11 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       supabase.from("members").select("id, full_name, role").eq("is_active", true).order("full_name"),
     ]);
     const busy = new Set((active ?? []).map((a) => a.order_id));
-    const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
     readyOrders = (ready ?? [])
       .filter((o) => !busy.has(o.id))
       .map((o) => ({
         id: o.id,
-        label: `${o.number} · ${one(o.customer as { full_name: string } | null)?.full_name ?? ""}${o.delivery_address ? ` · ${o.delivery_address}` : ""}`,
+        label: `${o.number} · ${one<{ full_name: string }>(o.customer)?.full_name ?? ""}${o.delivery_address ? ` · ${o.delivery_address}` : ""}`,
       }));
     drivers = (staff ?? [])
       .sort((a, b) => Number(b.role === "driver") - Number(a.role === "driver"))

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
@@ -16,7 +17,6 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const canCost = can(member, "costs.view");
   const tab = sp.tab === "qarzdorlar" || (sp.tab === "zavodlar" && canCost) ? sp.tab : "kassa";
   const supabase = await createClient();
-  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 
   const tabs = [
     { key: "kassa", label: "Kassa" },
@@ -129,7 +129,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             <table className="w-full text-sm">
               <tbody className="divide-y divide-slate-100">
                 {rows?.map((r) => {
-                  const order = one(r.order as { number: string } | null);
+                  const order = one<{ number: string }>(r.order);
                   return (
                     <tr key={r.id}>
                       <td className="px-4 py-2 text-slate-500">{formatDateTime(r.paid_at)}</td>
@@ -141,7 +141,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                         {r.note && <div className="text-xs text-slate-500">{r.note}</div>}
                       </td>
                       <td className="px-4 py-2 text-slate-500">{METHOD_LABEL[r.method as PaymentMethod]}</td>
-                      <td className="px-4 py-2 text-slate-500">{one(r.author as { full_name: string } | null)?.full_name}</td>
+                      <td className="px-4 py-2 text-slate-500">{one<{ full_name: string }>(r.author)?.full_name}</td>
                       <td className={`px-4 py-2 text-right font-medium ${sign(r) > 0 ? "text-emerald-700" : "text-rose-700"}`}>
                         {sign(r) > 0 ? "+" : "−"}{formatSum(r.amount)}
                       </td>
@@ -228,7 +228,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
     const { data: orders } = await supabase.from("orders").select("id, factory:factories(id, name)").not("factory_id", "is", null);
     type Group = { name: string; debt: number; orders: { id: string; number: string; debt: number }[] };
     const factoryOf = new Map<string, { id: string; name: string } | null>(
-      (orders ?? []).map((o) => [o.id as string, one(o.factory as { id: string; name: string } | null)]),
+      (orders ?? []).map((o) => [o.id as string, one<{ id: string; name: string }>(o.factory)]),
     );
 
     const groups = new Map<string, Group>();

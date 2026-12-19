@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
@@ -57,7 +58,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     budget: r.budget,
     next_contact_at: r.next_contact_at,
     lost_reason: r.lost_reason,
-    assignee: (Array.isArray(r.assignee) ? r.assignee[0] : r.assignee)?.full_name ?? null,
+    assignee: one<{ full_name: string }>(r.assignee)?.full_name ?? null,
   }));
 
   const chip = (href: string, label: string, active: boolean) => (
