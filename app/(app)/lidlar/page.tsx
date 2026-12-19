@@ -122,7 +122,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       {error ? (
         <p className="text-sm text-red-600">{error.message}</p>
       ) : (
-        <LeadBoard leads={leads} canEdit={can(member, "leads.edit")} reasons={(await companyLists(supabase, company.id)).lostReasons} />
+        <LeadBoard leads={leads} canEdit={can(member, "leads.edit")} canOrder={can(member, "orders.edit")} reasons={(await companyLists(supabase, company.id)).lostReasons} />
       )}
     </div>
   );

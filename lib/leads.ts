@@ -16,7 +16,7 @@ export const STAGES: { key: LeadStage; label: string; dot: string; col: string }
   { key: "new", label: "Yangi", dot: "bg-slate-400", col: "bg-slate-100" },
   { key: "contacted", label: "Bog'lanildi", dot: "bg-sky-500", col: "bg-sky-50" },
   { key: "offer", label: "Taklif berildi", dot: "bg-amber-500", col: "bg-amber-50" },
-  { key: "won", label: "Yutildi", dot: "bg-emerald-500", col: "bg-emerald-50" },
+  { key: "won", label: "Tasdiqlandi", dot: "bg-emerald-500", col: "bg-emerald-50" },
   { key: "lost", label: "Yo'qotildi", dot: "bg-rose-500", col: "bg-rose-50" },
 ];
 export const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label])) as Record<

@@ -12,6 +12,7 @@ import {
   type LeadStage,
 } from "@/lib/leads";
 import { loseLead, moveLead, winLead } from "./actions";
+import { useRouter } from "next/navigation";
 import { LostReasonDialog } from "./LostReasonDialog";
 
 export type BoardLead = {
@@ -30,12 +31,15 @@ export type BoardLead = {
 export function LeadBoard({
   leads: initial,
   canEdit,
+  canOrder = false,
   reasons,
 }: {
   leads: BoardLead[];
   canEdit: boolean;
+  canOrder?: boolean;
   reasons?: string[];
 }) {
+  const router = useRouter();
   const [leads, setLeads] = useState(initial);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<LeadStage | null>(null);
@@ -50,6 +54,15 @@ export function LeadBoard({
     if (lead.stage === to) return;
     if (to === "lost") {
       setLosing(lead);
+      return;
+    }
+    if (to === "won" && canOrder) {
+      // Tasdiqlangan lid → buyurtma formasi (saqlanganda lid o'zi "Tasdiqlandi"ga o'tadi)
+      if (!lead.phone) {
+        setError(`${lead.full_name}: buyurtma ochish uchun avval telefon raqamini kiriting`);
+        return;
+      }
+      router.push(`/buyurtmalar/yangi?lid=${lead.id}`);
       return;
     }
     if (to === "won" && !confirm(`${lead.full_name} — sotuv yopildimi? Mijoz kartasi yaratiladi.`)) return;

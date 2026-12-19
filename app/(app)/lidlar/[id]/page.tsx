@@ -51,6 +51,13 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   // RLS: ruxsat bo'lmasa lid "topilmaydi"
   if (!lead) notFound();
 
+  const { data: linkedOrdersData } = await supabase
+    .from("orders")
+    .select("id, number")
+    .eq("lead_id", lead.id)
+    .order("created_at", { ascending: false });
+  const linkedOrders = (linkedOrdersData ?? []) as { id: string; number: string }[];
+
   const canEdit = can(member, "leads.edit");
   const staff = canEdit ? await assignableStaff(member) : [];
   const stage = lead.stage as LeadStage;
@@ -89,20 +96,31 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           name={lead.full_name}
           stage={stage}
           reasons={(await companyLists(supabase, company.id)).lostReasons}
+          canOrder={can(member, "orders.edit")}
+          hasPhone={!!lead.phone}
         />
       )}
 
       {stage === "offer" && can(member, "orders.edit") && lead.phone && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-100 bg-brand-50 p-3 text-sm">
-          <span>Mijoz rozi bo&apos;ldimi? Buyurtma ochilsa, lid avtomatik &quot;Yutildi&quot;ga o&apos;tadi.</span>
+          <span>Mijoz rozi bo&apos;ldimi? Buyurtma saqlansa, lid avtomatik &quot;Tasdiqlandi&quot;ga o&apos;tadi va Buyurtmalar bo&apos;limiga tushadi.</span>
           <Link href={`/buyurtmalar/yangi?lid=${lead.id}`} className="btn py-1">Buyurtma ochish</Link>
         </div>
       )}
 
       {stage === "won" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-          <span>Sotuv yopildi, mijoz kartasi yaratildi.</span>
-          {can(member, "orders.edit") && lead.phone && (
+          <span>
+            {linkedOrders.length
+              ? `Tasdiqlandi — buyurtma ${linkedOrders.map((o) => o.number).join(", ")} ochilgan.`
+              : "Tasdiqlandi, mijoz kartasi yaratildi. Buyurtma hali ochilmagan."}
+          </span>
+          {linkedOrders.length > 0 && (
+            <Link href={`/buyurtmalar/${linkedOrders[0].id}`} className="btn bg-emerald-600 py-1 hover:bg-emerald-700">
+              Buyurtmani ochish
+            </Link>
+          )}
+          {!linkedOrders.length && can(member, "orders.edit") && lead.phone && (
             <Link href={`/buyurtmalar/yangi?lid=${lead.id}`} className="btn bg-emerald-600 py-1 hover:bg-emerald-700">
               Buyurtma ochish
             </Link>

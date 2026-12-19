@@ -13,11 +13,15 @@ export function StageActions({
   name,
   stage,
   reasons,
+  canOrder = false,
+  hasPhone = true,
 }: {
   leadId: string;
   name: string;
   stage: LeadStage;
   reasons?: string[];
+  canOrder?: boolean;
+  hasPhone?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -64,14 +68,29 @@ export function StageActions({
 
       {!closed && (
         <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            className="btn bg-emerald-600 hover:bg-emerald-700"
-            onClick={() => confirm(`${name} — sotuv yopildimi? Mijoz kartasi yaratiladi.`) && run(() => winLead(leadId))}
-          >
-            Yutildi
-          </button>
+          {canOrder ? (
+            <button
+              type="button"
+              disabled={pending}
+              className="btn bg-emerald-600 hover:bg-emerald-700"
+              onClick={() =>
+                hasPhone
+                  ? router.push(`/buyurtmalar/yangi?lid=${leadId}`)
+                  : setError("Buyurtma ochish uchun avval mijoz telefonini kiriting")
+              }
+            >
+              ✓ Tasdiqlash → Buyurtma
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              className="btn bg-emerald-600 hover:bg-emerald-700"
+              onClick={() => confirm(`${name} — sotuv yopildimi? Mijoz kartasi yaratiladi.`) && run(() => winLead(leadId))}
+            >
+              Tasdiqlandi
+            </button>
+          )}
           <button type="button" disabled={pending} className="btn-ghost text-rose-700" onClick={() => setLosing(true)}>
             Yo&apos;qotildi
           </button>
