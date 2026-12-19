@@ -32,7 +32,6 @@ export default async function FactoryPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="max-w-5xl space-y-4">
-      <Link href="/zavodlar" className="text-sm text-brand-600 hover:underline">← Zavodlar</Link>
       <h1 className="text-2xl font-bold">{f.name}</h1>
 
       <div className="grid gap-4 lg:grid-cols-5">

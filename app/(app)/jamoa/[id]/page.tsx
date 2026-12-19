@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
@@ -23,7 +22,6 @@ export default async function EditMemberPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="max-w-2xl space-y-4">
-      <Link href="/jamoa" className="text-sm text-brand-600 hover:underline">← Jamoa</Link>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{m.full_name}</h1>
         <span className="text-sm text-slate-500">{ROLE_LABELS[m.role as Role]}</span>

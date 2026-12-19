@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useGoBack } from "@/components/BackButton";
 import { can, ROLE_LABELS, type Permission, type Role } from "@/lib/permissions";
 
 type NavItem = {
@@ -40,6 +41,7 @@ export function Sidebar({
   const pathname = usePathname();
   // Telefonda menyu yashirin turadi, ☰ bosilganda chapdan chiqadi
   const [open, setOpen] = useState(false);
+  const goBack = useGoBack();
   useEffect(() => setOpen(false), [pathname]);
   // Haydovchi uchun "Yetkazish" har doim ko'rinadi (o'z yetkazishlari)
   const visible = NAV.filter(
@@ -61,6 +63,16 @@ export function Sidebar({
         >
           ☰
         </button>
+        {pathname !== "/" && (
+          <button
+            type="button"
+            aria-label="Orqaga"
+            className="grid h-10 w-10 place-items-center rounded-lg text-2xl hover:bg-white/10"
+            onClick={goBack}
+          >
+            ←
+          </button>
+        )}
         <span className="truncate font-semibold">{companyName}</span>
       </header>
 

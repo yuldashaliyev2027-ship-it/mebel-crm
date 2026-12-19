@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
@@ -23,7 +22,6 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="max-w-2xl space-y-4">
-      <Link href="/katalog" className="text-sm text-brand-600 hover:underline">← Katalog</Link>
       <h1 className="text-2xl font-bold">{p.name}</h1>
       <ProductForm
         productId={p.id}

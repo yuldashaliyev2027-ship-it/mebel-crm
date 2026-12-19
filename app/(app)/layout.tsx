@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/Sidebar";
+import { BackButton } from "@/components/BackButton";
 import { getSession } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               : "Bepul sinov tugadi. Ma'lumotlaringiz saqlangan — davom etish uchun tarif tanlang."}
           </div>
         )}
+        <div className="hidden px-4 pt-3 md:block md:px-6">
+          <BackButton className="-ml-2" />
+        </div>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

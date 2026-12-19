@@ -111,7 +111,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="max-w-5xl space-y-4">
-      <Link href="/buyurtmalar" className="text-sm text-brand-600 hover:underline">← Buyurtmalar</Link>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
