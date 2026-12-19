@@ -34,6 +34,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
   for (const [k, v] of req.nextUrl.searchParams) if (!(k in data)) data[k] = v;
 
+  // Tashqi buyurtma tarkibi (ZAYD MARKET): { order: { no, items: [...], advance, total, region, address, lat, lng } }
+  const orderData = sanitizeOrder(data.order);
+
   // Facebook "field_data" ko'rinishi ham qabul qilinadi
   const flat: Record<string, string> = {};
   const fd = data.field_data;
@@ -43,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     }
   }
   for (const [k, v] of Object.entries(data)) {
-    if (k === "field_data" || v === null || v === undefined) continue;
+    if (k === "field_data" || k === "order" || v === null || v === undefined) continue;
     flat[k] = typeof v === "object" ? JSON.stringify(v) : String(v);
   }
 
@@ -81,6 +84,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     p_source: source,
     p_external: external.slice(0, 200),
     p_budget: budget,
+    p_data: orderData,
   });
   if (error) {
     const notFound = error.message.includes("havola");
@@ -88,4 +92,42 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
   await dispatchPending(2).catch(() => 0);
   return NextResponse.json({ ok: true, lead_id: id });
+}
+
+type ExtItem = { title: string; qty: number; price: number; color: string | null; options: string | null };
+
+/** Tashqi buyurtmani tozalab, faqat kerakli maydonlarni saqlaymiz */
+function sanitizeOrder(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const num = (v: unknown) => {
+    const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) && n >= 0 && n < 1e13 ? Math.round(n) : null;
+  };
+  const str = (v: unknown, max = 300) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  const items: ExtItem[] = Array.isArray(o.items)
+    ? (o.items as Record<string, unknown>[]).slice(0, 30).flatMap((it) => {
+        const title = str(it?.title, 200);
+        if (!title) return [];
+        return [{
+          title,
+          qty: Math.max(1, Math.min(999, num(it.qty) ?? 1)),
+          price: num(it.price) ?? 0,
+          color: str(it.color, 80),
+          options: str(it.options, 300),
+        }];
+      })
+    : [];
+  const lat = Number(o.lat), lng = Number(o.lng);
+  return {
+    source: str(o.source, 40) ?? "external",
+    no: str(String(o.no ?? ""), 40),
+    items,
+    total: num(o.total),
+    advance: num(o.advance),
+    region: str(o.region, 100),
+    address: str(o.address, 300),
+    lat: Number.isFinite(lat) && Math.abs(lat) <= 90 ? lat : null,
+    lng: Number.isFinite(lng) && Math.abs(lng) <= 180 ? lng : null,
+  };
 }

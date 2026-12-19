@@ -3,6 +3,18 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { OrderForm } from "../OrderForm";
 import { loadOrderFormData } from "../catalog";
+import type { OrderItemInput } from "@/lib/orders";
+import { formatSum } from "@/lib/leads";
+
+type ExtOrder = {
+  source?: string;
+  no?: string | null;
+  items?: { title: string; qty: number; price: number; color: string | null; options: string | null }[];
+  total?: number | null;
+  advance?: number | null;
+  region?: string | null;
+  address?: string | null;
+};
 
 export default async function NewOrderPage({
   searchParams,
@@ -16,7 +28,7 @@ export default async function NewOrderPage({
   const [{ catalog, factories, canCost }, leadRes, custRes] = await Promise.all([
     loadOrderFormData(member),
     lid
-      ? supabase.from("leads").select("id, full_name, phone, interest, stage, customer_id").eq("id", lid).maybeSingle()
+      ? supabase.from("leads").select("id, full_name, phone, interest, stage, customer_id, external_data").eq("id", lid).maybeSingle()
       : Promise.resolve({ data: null }),
     mijoz
       ? supabase.from("customers").select("id, full_name, phone, address").eq("id", mijoz).maybeSingle()
@@ -25,6 +37,24 @@ export default async function NewOrderPage({
 
   const lead = leadRes.data;
   const cust = custRes.data;
+
+  // Tashqi buyurtma (ZAYD MARKET) bo'lsa — mahsulotlar katalog bilan moslanib formaga tushadi
+  const ext = (lead?.external_data ?? null) as ExtOrder | null;
+  const norm = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+  const extItems: OrderItemInput[] = (ext?.items ?? []).map((it) => {
+    const p = catalog.find((c) => norm(c.name) === norm(it.title))
+      ?? catalog.find((c) => norm(it.title).includes(norm(c.name)) || norm(c.name).includes(norm(it.title)));
+    return {
+      product_id: p?.id ?? null,
+      title: p?.name ?? it.title,
+      qty: it.qty,
+      sale_price: it.price,
+      cost_price: p?.cost_price ?? null,
+      color: it.color,
+      notes: it.options && !it.color ? it.options : null,
+    };
+  });
+  const extAddress = [ext?.region, ext?.address].filter(Boolean).join(", ") || null;
 
   if (lid && !lead) {
     return (
@@ -46,6 +76,22 @@ export default async function NewOrderPage({
   return (
     <div className="max-w-4xl space-y-4">
       <h1 className="text-2xl font-bold">Yangi buyurtma</h1>
+      {ext?.items?.length ? (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-medium">
+            🛒 {ext.source === "zayd_market" ? "ZAYD MARKET" : "Saytdagi"} buyurtma{ext.no ? ` №${ext.no}` : ""} dan to&apos;ldirildi
+          </p>
+          <p>
+            Mahsulotlar, narx va manzil saytdagidek qo&apos;yildi — o&apos;lcham va rangni mijoz bilan aniqlab, tekshirib saqlang.
+            {extItems.some((i) => !i.product_id) && " Katalogda topilmagan mahsulotga zavod narxini qo'lda kiriting."}
+          </p>
+          {ext.advance ? (
+            <p className="mt-1">
+              Avans: <b>{formatSum(ext.advance)}</b> — buyurtma tasdiqlangach, mijoz to&apos;lagan bo&apos;lsa, &quot;To&apos;lovlar&quot;ga kiriting.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <OrderForm
         companyId={company.id}
         lead={lead ? { id: lead.id, full_name: lead.full_name, phone: lead.phone, interest: lead.interest } : null}
@@ -56,8 +102,11 @@ export default async function NewOrderPage({
             : lead?.customer_id
               ? { id: lead.customer_id, full_name: lead.full_name, phone: lead.phone ?? "" }
               : { full_name: "", phone: "" },
-          delivery_address: cust?.address ?? null,
-          items: [],
+          delivery_address: cust?.address ?? extAddress,
+          items: extItems,
+          notes: ext?.no
+            ? `ZAYD MARKET buyurtmasi №${ext.no}${ext.advance ? ` · avans ${formatSum(ext.advance)}` : ""}`
+            : undefined,
         }}
         products={catalog}
         factories={factories}
