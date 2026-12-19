@@ -13,6 +13,7 @@ const LAST = ["last_name", "lastname"];
 const PHONE = ["phone", "phone_number", "telefon", "tel", "mobile", "raqam"];
 const SOURCE = ["source", "manba", "platform"];
 const EXTERNAL = ["id", "lead_id", "leadgen_id", "external_id"];
+const BUDGET = ["budget", "byudjet", "amount", "total_amount"];
 const SKIP = ["created_time", "form_id", "page_id", "ad_id", "adset_id", "campaign_id", "is_organic"];
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
 
   let name = "", first = "", last = "", phoneRaw = "", source = "", external = "";
+  let budget: number | null = null;
   const extra: string[] = [];
   for (const [rawKey, rawVal] of Object.entries(flat)) {
     const key = rawKey.toLowerCase().trim();
@@ -58,6 +60,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     else if (PHONE.includes(key) || key.includes("phone") || key.includes("telefon")) phoneRaw ||= val;
     else if (SOURCE.includes(key)) source ||= val;
     else if (EXTERNAL.includes(key)) external ||= val;
+    else if (BUDGET.includes(key)) {
+      const n = Number(val.replace(/[^\d]/g, ""));
+      if (n > 0 && n < 1e13) budget ??= n;
+    }
     else if (!SKIP.includes(key)) extra.push(`${rawKey.replace(/[_?]+/g, " ").trim()}: ${val}`);
   }
   if (!name && (first || last)) name = `${first} ${last}`.trim();
@@ -73,6 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     p_interest: extra.join("\n").slice(0, 2000),
     p_source: source,
     p_external: external.slice(0, 200),
+    p_budget: budget,
   });
   if (error) {
     const notFound = error.message.includes("havola");

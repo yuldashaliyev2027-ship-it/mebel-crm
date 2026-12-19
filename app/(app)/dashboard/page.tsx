@@ -38,7 +38,7 @@ const MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "
 const MONTHS_FULL = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
 const SOURCE_COLOR: Record<string, string> = {
   instagram: "#e1306c", facebook: "#3b82f6", telegram: "#38bdf8", tiktok: "#f8fafc",
-  youtube: "#ef4444", phone: "#22c55e", referral: "#eab308", other: "#64748b",
+  youtube: "#ef4444", zayd_market: "#d4af37", phone: "#22c55e", referral: "#eab308", other: "#64748b",
 };
 const STATUS_ORDER: OrderStatus[] = ["confirmed", "sent_to_factory", "in_production", "ready", "delivering", "delivered"];
 
