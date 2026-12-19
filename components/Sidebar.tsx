@@ -15,6 +15,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/", label: "Bosh sahifa" },
+  { href: "/dashboard", label: "Dashboard", anyOf: ["reports.view"] },
   { href: "/lidlar", label: "Lidlar", anyOf: ["leads.edit", "leads.view_all"] },
   { href: "/buyurtmalar", label: "Buyurtmalar", anyOf: ["orders.edit", "orders.view_all"] },
   { href: "/ishlab-chiqarish", label: "Ishlab chiqarish", anyOf: ["production.edit", "orders.view_all"] },
