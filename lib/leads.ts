@@ -3,6 +3,7 @@
 export type LeadStage = "new" | "contacted" | "offer" | "won" | "lost";
 export type LeadSource =
   | "instagram"
+  | "facebook"
   | "telegram"
   | "tiktok"
   | "youtube"
@@ -24,6 +25,7 @@ export const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label]
 
 export const SOURCES: { key: LeadSource; label: string }[] = [
   { key: "instagram", label: "Instagram" },
+  { key: "facebook", label: "Facebook" },
   { key: "telegram", label: "Telegram" },
   { key: "tiktok", label: "TikTok" },
   { key: "youtube", label: "YouTube" },
