@@ -1,4 +1,4 @@
--- 0018 rollback: Customer 360 obyektlarini olib tashlaydi.
+-- 0019 rollback: Customer 360 obyektlarini olib tashlaydi.
 -- DIQQAT: birlashtirilgan lid/mijozlar asosiy yozuvda qoladi (merged_into ustuni o'chadi,
 -- ko'chirilgan tarix va buyurtmalar qaytmaydi). Enum qiymati 'merge' qoladi (Postgres o'chira olmaydi).
 drop view if exists customer_overview;

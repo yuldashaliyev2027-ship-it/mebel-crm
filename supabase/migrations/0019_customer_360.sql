@@ -1,5 +1,6 @@
 -- =====================================================================
--- 0018: IBRAT BUSINESS OS — 2-bosqich: Customer 360 va dublikatlar
+-- 0019: IBRAT BUSINESS OS — 2-bosqich: Customer 360 va dublikatlar
+--   (production bazada "0018_customer_360" nomi bilan qo'llangan; repoda 0018 raqami band)
 --   * phone_key — telefonning oxirgi 9 raqami (lid va mijozda), tez qidiruv
 --   * Bitta raqam = bitta faol mijoz (unique index, birlashtirilganlar hisobga olinmaydi)
 --   * Lid telefoni ma'lum mijoznikiga to'g'ri kelsa — avtomatik shu mijozga bog'lanadi

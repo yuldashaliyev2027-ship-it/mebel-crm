@@ -1,4 +1,4 @@
--- 0018 sinovi: Customer 360, lid va mijoz dublikatlarini birlashtirish.
+-- 0019 sinovi: Customer 360, lid va mijoz dublikatlarini birlashtirish.
 -- Boshqa testlardan keyin ishlaydi (auth stub, as_user).
 \set ON_ERROR_STOP 1
 
