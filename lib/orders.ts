@@ -3,10 +3,13 @@
 export type OrderStatus =
   | "draft"
   | "confirmed"
+  | "advance_paid"
   | "sent_to_factory"
   | "in_production"
+  | "quality_check"
   | "ready"
   | "delivering"
+  | "installing"
   | "delivered"
   | "closed"
   | "cancelled";
@@ -14,17 +17,23 @@ export type OrderStatus =
 export const ORDER_STATUS: Record<OrderStatus, { label: string; badge: string }> = {
   draft: { label: "Qoralama", badge: "bg-slate-100 text-slate-700" },
   confirmed: { label: "Tasdiqlangan", badge: "bg-sky-50 text-sky-800" },
+  advance_paid: { label: "Avans olindi", badge: "bg-cyan-50 text-cyan-800" },
   sent_to_factory: { label: "Zavodga yuborildi", badge: "bg-indigo-50 text-indigo-800" },
   in_production: { label: "Ishlab chiqarishda", badge: "bg-amber-50 text-amber-800" },
+  quality_check: { label: "Sifat nazorati", badge: "bg-orange-50 text-orange-800" },
   ready: { label: "Tayyor", badge: "bg-teal-50 text-teal-800" },
   delivering: { label: "Yo'lda", badge: "bg-violet-50 text-violet-800" },
+  installing: { label: "O'rnatilmoqda", badge: "bg-fuchsia-50 text-fuchsia-800" },
   delivered: { label: "Topshirildi", badge: "bg-emerald-50 text-emerald-800" },
   closed: { label: "Yopildi", badge: "bg-emerald-100 text-emerald-900" },
   cancelled: { label: "Bekor qilindi", badge: "bg-rose-50 text-rose-800" },
 };
 
 /** Tarkibini tahrirlash mumkin bo'lgan holatlar (zavodga yuborilguncha) */
-export const EDITABLE: OrderStatus[] = ["draft", "confirmed"];
+export const EDITABLE: OrderStatus[] = ["draft", "confirmed", "advance_paid"];
+
+/** Zavod ishlayotgan holatlar (zavod portali va ishlab chiqarish doskasi) */
+export const IN_FACTORY: OrderStatus[] = ["sent_to_factory", "in_production", "quality_check", "ready"];
 
 /** Har holatdan qaysi tugmalar ko'rinadi (bazadagi orders_status_guard bilan mos) */
 export const NEXT_ACTIONS: Partial<
@@ -39,6 +48,16 @@ export const NEXT_ACTIONS: Partial<
     { to: "draft", label: "Qoralamaga qaytarish", tone: "ghost" },
     { to: "cancelled", label: "Bekor qilish", tone: "danger" },
   ],
+  advance_paid: [
+    { to: "sent_to_factory", label: "Zavodga yuborish", tone: "primary" },
+    { to: "confirmed", label: "Tasdiqlanganga qaytarish", tone: "ghost" },
+    { to: "cancelled", label: "Bekor qilish", tone: "danger" },
+  ],
+  quality_check: [
+    { to: "ready", label: "✓ Sifatdan o'tdi — Tayyor", tone: "primary" },
+    { to: "in_production", label: "Nuqson bor — zavodga qaytarish", tone: "ghost" },
+  ],
+  delivering: [{ to: "installing", label: "O'rnatish boshlandi", tone: "primary" }],
   sent_to_factory: [
     { to: "confirmed", label: "Zavoddan qaytarib olish", tone: "ghost" },
     { to: "cancelled", label: "Bekor qilish", tone: "danger" },

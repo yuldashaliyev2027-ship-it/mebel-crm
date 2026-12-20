@@ -4,7 +4,7 @@ import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { formatPhone, formatSum, SOURCE_LABEL, STAGE_LABEL, type LeadSource, type LeadStage } from "@/lib/leads";
+import { formatPhone, formatSum, isOpenStage, SOURCE_LABEL, STAGE_LABEL, type LeadSource, type LeadStage } from "@/lib/leads";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { DELIVERY_STATUS, KIND_LABEL, METHOD_LABEL, type DeliveryStatus, type PaymentKind, type PaymentMethod } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -77,7 +77,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     realOrders.reduce((s, o) => s + Math.max(0, Number(finBy.get(o.id)?.[k] ?? 0)), 0);
   const profitUnknown = realOrders.some((o) => finBy.get(o.id)?.profit == null);
   const activeLeads = (leads ?? []).filter((l) => !l.merged_into);
-  const openLeads = activeLeads.filter((l) => ["new", "contacted", "offer"].includes(l.stage));
+  const openLeads = activeLeads.filter((l) => isOpenStage(l.stage as LeadStage));
 
   // Yagona tarix: lid, buyurtma, to'lov, yetkazish, izoh — vaqt bo'yicha
   const timeline: TimelineItem[] = [

@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import {
   contactLabel,
   formatPhone,
+  isOpenStage,
   formatSum,
   SOURCE_LABEL,
   STAGES,
@@ -57,7 +58,11 @@ export function LeadBoard({
       setLosing(lead);
       return;
     }
-    if (to === "won" && canOrder) {
+    if (to === "converted" && !canOrder) {
+      setError("Buyurtmaga aylantirish uchun buyurtma ochish huquqi kerak");
+      return;
+    }
+    if ((to === "won" || to === "converted") && canOrder) {
       // Tasdiqlangan lid → buyurtma formasi (saqlanganda lid o'zi "Tasdiqlandi"ga o'tadi)
       if (!lead.phone) {
         setError(`${lead.full_name}: buyurtma ochish uchun avval telefon raqamini kiriting`);
@@ -176,7 +181,7 @@ function LeadCard({
   onDragEnd: () => void;
   onMove?: (to: LeadStage) => void;
 }) {
-  const contact = lead.stage === "won" || lead.stage === "lost" ? null : contactLabel(lead.next_contact_at);
+  const contact = isOpenStage(lead.stage) ? contactLabel(lead.next_contact_at) : null;
   const tone =
     contact?.tone === "late"
       ? "text-rose-700 bg-rose-50"

@@ -121,10 +121,10 @@ export async function updateLead(
   return { saved: true };
 }
 
-/** Voronkada sudrab o'tkazish. "won" va "lost" uchun alohida action'lar bor. */
+/** Voronkada sudrab o'tkazish. "won", "converted" va "lost" uchun alohida yo'llar bor. */
 export async function moveLead(leadId: string, stage: LeadStage): Promise<{ error?: string }> {
   await requirePerm("leads.edit");
-  if (!STAGE_KEYS.has(stage) || stage === "won" || stage === "lost") {
+  if (!STAGE_KEYS.has(stage) || stage === "won" || stage === "converted" || stage === "lost") {
     return { error: "Noto'g'ri bosqich" };
   }
   const supabase = await createClient();
@@ -186,7 +186,7 @@ export async function addLeadNote(
 
   // Birinchi qo'ng'iroqdan keyin lid avtomatik "Bog'lanildi"ga o'tadi
   if (kind === "call") {
-    await supabase.from("leads").update({ stage: "contacted" }).eq("id", leadId).eq("stage", "new");
+    await supabase.from("leads").update({ stage: "contacted" }).eq("id", leadId).in("stage", ["new", "awaiting_contact"]);
   }
 
   // Qo'ng'iroqdan keyin keyingi aloqa sanasi ham yangilanishi mumkin

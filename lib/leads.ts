@@ -1,6 +1,15 @@
 // Lidlar uchun umumiy ro'yxatlar va formatlash (server va client ikkalasida ishlaydi)
 
-export type LeadStage = "new" | "contacted" | "offer" | "won" | "lost";
+export type LeadStage =
+  | "new"
+  | "awaiting_contact"
+  | "contacted"
+  | "qualified"
+  | "offer"
+  | "negotiation"
+  | "won"
+  | "converted"
+  | "lost";
 import { tashkentDayNumber } from "./format";
 export type LeadSource =
   | "instagram"
@@ -14,12 +23,20 @@ export type LeadSource =
   | "other";
 
 export const STAGES: { key: LeadStage; label: string; dot: string; col: string }[] = [
-  { key: "new", label: "Yangi", dot: "bg-slate-400", col: "bg-slate-100" },
+  { key: "new", label: "Yangi lid", dot: "bg-slate-400", col: "bg-slate-100" },
+  { key: "awaiting_contact", label: "Bog'lanish kutilmoqda", dot: "bg-slate-500", col: "bg-slate-100" },
   { key: "contacted", label: "Bog'lanildi", dot: "bg-sky-500", col: "bg-sky-50" },
-  { key: "offer", label: "Taklif berildi", dot: "bg-amber-500", col: "bg-amber-50" },
+  { key: "qualified", label: "Ehtiyoj aniqlandi", dot: "bg-cyan-500", col: "bg-cyan-50" },
+  { key: "offer", label: "Taklif yuborildi", dot: "bg-amber-500", col: "bg-amber-50" },
+  { key: "negotiation", label: "Muzokara", dot: "bg-orange-500", col: "bg-orange-50" },
   { key: "won", label: "Tasdiqlandi", dot: "bg-emerald-500", col: "bg-emerald-50" },
+  { key: "converted", label: "Buyurtmaga aylandi", dot: "bg-emerald-700", col: "bg-emerald-100" },
   { key: "lost", label: "Yo'qotildi", dot: "bg-rose-500", col: "bg-rose-50" },
 ];
+
+/** Ochiq (ishlanayotgan) bosqichlar — bazadagi lead_open() bilan bir xil */
+export const OPEN_STAGES: LeadStage[] = ["new", "awaiting_contact", "contacted", "qualified", "offer", "negotiation"];
+export const isOpenStage = (s: LeadStage) => OPEN_STAGES.includes(s);
 export const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label])) as Record<
   LeadStage,
   string

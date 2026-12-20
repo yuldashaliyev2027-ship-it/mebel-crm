@@ -9,10 +9,10 @@ import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 type Search = { holat?: string; q?: string; kim?: string };
 
 const GROUPS: { key: string; label: string; statuses: OrderStatus[] }[] = [
-  { key: "faol", label: "Faol", statuses: ["draft", "confirmed", "sent_to_factory", "in_production", "ready", "delivering"] },
+  { key: "faol", label: "Faol", statuses: ["draft", "confirmed", "advance_paid", "sent_to_factory", "in_production", "quality_check", "ready", "delivering", "installing"] },
   { key: "qoralama", label: "Qoralama", statuses: ["draft"] },
-  { key: "zavodda", label: "Zavodda", statuses: ["sent_to_factory", "in_production"] },
-  { key: "tayyor", label: "Tayyor / yo'lda", statuses: ["ready", "delivering"] },
+  { key: "zavodda", label: "Zavodda", statuses: ["sent_to_factory", "in_production", "quality_check"] },
+  { key: "tayyor", label: "Tayyor / yo'lda", statuses: ["ready", "delivering", "installing"] },
   { key: "yopilgan", label: "Topshirilgan", statuses: ["delivered", "closed"] },
   { key: "bekor", label: "Bekor", statuses: ["cancelled"] },
 ];

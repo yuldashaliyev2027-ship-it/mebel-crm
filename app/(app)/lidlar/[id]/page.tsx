@@ -147,14 +147,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         />
       )}
 
-      {stage === "offer" && can(member, "orders.edit") && lead.phone && (
+      {(stage === "offer" || stage === "negotiation") && can(member, "orders.edit") && lead.phone && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-100 bg-brand-50 p-3 text-sm">
           <span>Mijoz rozi bo&apos;ldimi? Buyurtma saqlansa, lid avtomatik &quot;Tasdiqlandi&quot;ga o&apos;tadi va Buyurtmalar bo&apos;limiga tushadi.</span>
           <Link href={`/buyurtmalar/yangi?lid=${lead.id}`} className="btn py-1">Buyurtma ochish</Link>
         </div>
       )}
 
-      {stage === "won" && (
+      {(stage === "won" || stage === "converted") && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
           <span>
             {linkedOrders.length

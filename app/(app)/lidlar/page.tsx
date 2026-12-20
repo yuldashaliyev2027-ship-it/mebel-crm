@@ -3,7 +3,7 @@ import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { SOURCES, type LeadSource, type LeadStage } from "@/lib/leads";
+import { OPEN_STAGES, SOURCES, type LeadSource, type LeadStage } from "@/lib/leads";
 import { LeadBoard, type BoardLead } from "./LeadBoard";
 import { companyLists } from "@/lib/settings";
 
@@ -23,7 +23,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     .select(
       "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, lost_reason, updated_at, is_test, assignee:members!assigned_to(full_name)",
     )
-    .or(`stage.in.(new,contacted,offer),updated_at.gte.${since}`)
+    .or(`stage.in.(${OPEN_STAGES.join(",")}),updated_at.gte.${since}`)
     .is("merged_into", null)
     .order("next_contact_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })

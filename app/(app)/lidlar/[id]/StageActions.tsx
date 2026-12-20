@@ -2,11 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { STAGES, type LeadStage } from "@/lib/leads";
+import { OPEN_STAGES as OPEN, STAGES, isOpenStage, type LeadStage } from "@/lib/leads";
 import { loseLead, moveLead, winLead } from "../actions";
 import { LostReasonDialog } from "../LostReasonDialog";
-
-const OPEN: LeadStage[] = ["new", "contacted", "offer"];
 
 export function StageActions({
   leadId,
@@ -36,7 +34,7 @@ export function StageActions({
       else router.refresh();
     });
 
-  const closed = stage === "won" || stage === "lost";
+  const closed = !isOpenStage(stage);
 
   return (
     <div className="card flex flex-wrap items-center gap-2 py-3">

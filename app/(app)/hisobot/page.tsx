@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
-import { formatSum, SOURCE_LABEL, type LeadSource } from "@/lib/leads";
+import { formatSum, SOURCE_LABEL, STAGES, type LeadSource, type LeadStage } from "@/lib/leads";
 import { tashkentToday } from "@/lib/money";
 
 type Report = {
   leads_by_source: { source: LeadSource; total: number; won: number; lost: number }[];
   lost_reasons: { reason: string; count: number }[];
+  funnel?: Partial<Record<LeadStage, number>>;
+  sales_team?: { name: string; leads: number; converted: number; lost: number; responded: number; median_response_min: number | null }[];
   managers: { name: string; orders: number; confirmed: number; revenue: number }[];
   cash: { in: number; out: number };
   delivered: { count: number; revenue: number; profit: number | null; missing_cost: number };
@@ -15,6 +17,8 @@ type Report = {
 
 const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
+const formatMinutes = (m: number) =>
+  m < 60 ? `${m} daq` : m < 1440 ? `${Math.floor(m / 60)} soat ${m % 60} daq` : `${Math.round(m / 1440)} kun`;
 
 function shiftMonth(ym: string, delta: number): string {
   const [y, m] = ym.split("-").map(Number);
@@ -70,6 +74,45 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             />
             <p className="mt-2 text-xs text-slate-500">Qaysi manbaga reklama pulini ko&apos;proq tikish kerakligini shu jadval ko&apos;rsatadi.</p>
           </Section>
+
+          {r.funnel && leadsTotal > 0 && (
+            <Section title="Voronka: shu oyda kelgan lidlar hozir qaysi bosqichda">
+              <div className="space-y-1.5">
+                {STAGES.map((s) => {
+                  const n = r.funnel?.[s.key] ?? 0;
+                  return (
+                    <div key={s.key} className="flex items-center gap-3 text-sm">
+                      <span className="w-44 shrink-0 text-slate-600">{s.label}</span>
+                      <div className="h-5 flex-1 rounded bg-slate-100">
+                        <div className={`h-5 rounded ${s.dot}`} style={{ width: `${(n / leadsTotal) * 100}%` }} />
+                      </div>
+                      <span className="w-16 shrink-0 text-right tabular-nums">{n} · {pct(n, leadsTotal)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Section>
+          )}
+
+          {r.sales_team && r.sales_team.length > 0 && (
+            <Section title="Sotuvchilar samaradorligi">
+              <Table
+                head={["Sotuvchi", "Lidlar", "Sotuvga aylandi", "Konversiya", "Yo'qotildi", "Javob tezligi (mediana)"]}
+                rows={r.sales_team.map((x) => [
+                  x.name,
+                  x.leads,
+                  x.converted,
+                  pct(x.converted, x.leads),
+                  x.lost,
+                  x.median_response_min == null ? "—" : formatMinutes(x.median_response_min),
+                ])}
+                empty="Ma'lumot yo'q"
+              />
+              <p className="mt-2 text-xs text-slate-500">
+                Javob tezligi — lid kelgandan birinchi qo&apos;ng&apos;iroq, izoh yoki bosqich o&apos;zgarishigacha bo&apos;lgan vaqt.
+              </p>
+            </Section>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Section title="Nega sotuv yo'qoldi">

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { formatPhone, formatSum } from "@/lib/leads";
-import { EDITABLE, formatSize, ORDER_STATUS, type OrderStatus } from "@/lib/orders";
+import { EDITABLE, formatSize, IN_FACTORY, ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { StatusActions } from "./StatusActions";
 import { TelegramLink } from "@/components/TelegramLink";
 import { deepLink } from "@/lib/telegram";
@@ -89,7 +89,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     author: one<{ full_name: string }>(s.author)?.full_name ?? null,
     photos: ((s.photos as string[]) ?? []).map((p) => signed.get(p)).filter((u): u is string => !!u),
   }));
-  const inFactory = ["sent_to_factory", "in_production", "ready"].includes(status);
+  const inFactory = IN_FACTORY.includes(status);
   const payments: PaymentRow[] | null = paymentsRes.data
     ? paymentsRes.data.map((p) => ({
         ...p,
@@ -222,7 +222,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               ) : (
                 <p className="text-amber-700">Zavod tanlanmagan</p>
               )}
-              {factoriesRes.data && ["draft", "confirmed"].includes(status) && (
+              {factoriesRes.data && ["draft", "confirmed", "advance_paid"].includes(status) && (
                 <FactoryPicker orderId={order.id} current={order.factory_id} factories={factoriesRes.data} />
               )}
             </>

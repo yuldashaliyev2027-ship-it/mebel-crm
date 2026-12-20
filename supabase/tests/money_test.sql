@@ -23,6 +23,9 @@ select void_payment(:'p1', 'Kartadan qaytdi');
 select customer_debt as bekor_qilingandan_keyin_qarz from order_finance where order_id = :'oid';
 insert into payments (company_id, order_id, direction, kind, amount, method) values (:'cid', :'oid', 'in', 'advance', 10000000, 'cash');
 select set_production_stage(:'oid', 'ready');
+-- 0021: zavod "Tayyor" → sifat nazorati; xodim tekshirib "Tayyor" qiladi
+select case when status = 'quality_check' then 'OK: zavod tayyor dedi — sifat nazorati' else 'XATO: ' || status end from orders where id = :'oid';
+update orders set status = 'ready' where id = :'oid';
 insert into deliveries (company_id, order_id, driver_id, scheduled_at, cost)
 values (:'cid', :'oid', :'drv', now() + interval '2 hours', 300000) returning id as did \gset
 do $$ begin

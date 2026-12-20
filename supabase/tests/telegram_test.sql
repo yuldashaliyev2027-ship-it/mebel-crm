@@ -29,6 +29,9 @@ update orders set status = 'sent_to_factory' where id = :'oid';
 select set_production_stage(:'oid', 'cutting');
 insert into payments (company_id, order_id, direction, kind, amount, method) values (:'cid', :'oid', 'in', 'advance', 2000000, 'cash');
 select set_production_stage(:'oid', 'ready');
+-- 0021: zavod "Tayyor" → sifat nazorati; xodim tekshirib "Tayyor" qiladi
+select case when status = 'quality_check' then 'OK: zavod tayyor dedi — sifat nazorati' else 'XATO: ' || status end from orders where id = :'oid';
+update orders set status = 'ready' where id = :'oid';
 insert into deliveries (company_id, order_id, driver_id, scheduled_at) values (:'cid', :'oid', :'drv', now() + interval '1 day');
 -- Egasi lidni sotuvchiga biriktiradi
 insert into leads (company_id, full_name, phone, interest, assigned_to)

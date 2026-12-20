@@ -13,7 +13,7 @@ export default async function FactoriesPage() {
     supabase
       .from("orders")
       .select("factory_id, status")
-      .in("status", ["sent_to_factory", "in_production", "ready"])
+      .in("status", ["sent_to_factory", "in_production", "quality_check", "ready"])
       .not("factory_id", "is", null),
   ]);
 

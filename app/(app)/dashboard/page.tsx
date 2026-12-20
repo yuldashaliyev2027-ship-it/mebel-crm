@@ -45,7 +45,7 @@ const SOURCE_COLOR: Record<string, string> = {
   instagram: "#e1306c", facebook: "#3b82f6", telegram: "#38bdf8", tiktok: "#f8fafc",
   youtube: "#ef4444", zayd_market: "#d4af37", phone: "#22c55e", referral: "#eab308", other: "#64748b",
 };
-const STATUS_ORDER: OrderStatus[] = ["confirmed", "sent_to_factory", "in_production", "ready", "delivering", "delivered"];
+const STATUS_ORDER: OrderStatus[] = ["confirmed", "advance_paid", "sent_to_factory", "in_production", "quality_check", "ready", "delivering", "installing", "delivered"];
 
 const fmt = (n: number) => formatNumber(n);
 

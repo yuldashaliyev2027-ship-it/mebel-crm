@@ -41,7 +41,7 @@ export function ProductionBoard({ orders: initial, canEdit }: { orders: BoardOrd
 
   function move(o: BoardOrder, to: ProductionStage) {
     if (o.current_stage === to) return;
-    if (to === "ready" && !confirm(`${o.number} tayyormi? Buyurtma "Tayyor" holatiga o'tadi.`)) return;
+    if (to === "ready" && !confirm(`${o.number} tayyormi? Buyurtma "Sifat nazorati"ga o'tadi.`)) return;
     const prev = orders;
     setOrders((os) => os.map((x) => (x.id === o.id ? { ...x, current_stage: to, days_in_stage: 0 } : x)));
     setError(null);
