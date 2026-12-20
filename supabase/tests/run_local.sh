@@ -11,7 +11,7 @@ for f in supabase/migrations/*.sql; do
   sed 's/^create extension if not exists pg_net;//' "$f" | psql -q -d "$DB" -v ON_ERROR_STOP=1 >/dev/null || { echo "MIGRATSIYA XATO: $f"; exit 1; }
 done
 echo "Migratsiyalar: OK"
-for t in rls leads orders production money telegram finance customer360 funnel stock ${EXTRA_TESTS:-}; do
+for t in rls leads orders production money telegram finance customer360 funnel stock ledger ${EXTRA_TESTS:-}; do
   echo "=== $t ==="
   psql -d "$DB" -v ON_ERROR_STOP=1 -f "supabase/tests/${t}_test.sql" 2>&1 | grep -E "NOTICE|XATO|ERROR|FAIL|OK" || true
 done

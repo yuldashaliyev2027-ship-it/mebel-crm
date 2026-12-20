@@ -1,0 +1,21 @@
+-- 0023_finance_ledger orqaga qaytarish (to'lovlar qoladi, hisob/kategoriya bog'lanishi o'chadi)
+drop function if exists factory_payables(uuid);
+drop function if exists budget_vs_actual(uuid, date);
+drop function if exists profit_loss(uuid, date, date);
+drop function if exists cash_flow(uuid, date, date);
+drop function if exists account_balances(uuid, date);
+drop function if exists _fin_guard(uuid);
+drop function if exists void_transfer(uuid, text);
+drop table if exists budgets;
+drop table if exists account_transfers;
+drop trigger if exists payments_set_account on payments;
+drop function if exists payments_set_account();
+alter table payments drop column if exists category_id, drop column if exists account_id;
+drop function if exists _pay_signed(payment_direction, payment_kind, bigint);
+drop function if exists _is_opex(payment_direction, payment_kind, uuid);
+drop function if exists _default_account(uuid, payment_method);
+drop trigger if exists companies_seed_finance on companies;
+drop function if exists companies_seed_finance();
+drop function if exists _seed_finance(uuid);
+drop table if exists expense_categories;
+drop table if exists money_accounts;
