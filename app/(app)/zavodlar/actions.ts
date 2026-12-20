@@ -146,6 +146,21 @@ export async function regeneratePortalToken(factoryId: string): Promise<{ error?
   return {};
 }
 
+/** Portal havolasini darhol yopish (token o'zgarmaydi, muddati o'tgan bo'ladi) */
+export async function revokePortal(factoryId: string): Promise<{ error?: string }> {
+  await requirePerm("factories.edit");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("factories")
+    .update({ portal_expires_at: new Date().toISOString() })
+    .eq("id", factoryId)
+    .select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Ruxsat yo'q" };
+  revalidatePath(`/zavodlar/${factoryId}`);
+  return {};
+}
+
 function friendly(msg: string): string {
   if (msg.includes("products_company_sku_uidx")) return "Bu SKU boshqa mahsulotda bor";
   if (msg.includes("products_company_barcode_uidx")) return "Bu shtrix-kod boshqa mahsulotda bor";
