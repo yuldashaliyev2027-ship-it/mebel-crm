@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { normalizePhone, parseSum } from "@/lib/leads";
+import { intOrNull, splitColors } from "@/lib/catalog";
 
 export type FormState = { error?: string; saved?: boolean };
 
@@ -68,6 +69,12 @@ export async function saveProduct(
 
   if (name.length < 2) return { error: "Mahsulot nomini kiriting" };
 
+  const text = (k: string) => (formData.has(k) ? String(formData.get(k) ?? "").trim() || null : undefined);
+  const int = (k: string) => (formData.has(k) ? intOrNull(formData.get(k)) : undefined);
+  const video = text("video_url");
+  if (video && !/^https?:\/\//.test(video)) return { error: "Video havolasi https:// bilan boshlansin" };
+  const mode = text("stock_mode");
+
   const row = {
     name,
     category,
@@ -75,20 +82,35 @@ export async function saveProduct(
     factory_id: String(formData.get("factory_id") ?? "") || null,
     // Tahrirlash formasida yashirin "off" + belgilangan "on" keladi; qo'shish formasida maydon yo'q → faol
     is_active: formData.getAll("is_active").length === 0 || formData.getAll("is_active").includes("on"),
+    // Kengaytirilgan maydonlar faqat formada bo'lsa yoziladi (undefined — o'zgarmaydi)
+    sku: text("sku"),
+    barcode: text("barcode"),
+    brand: text("brand"),
+    description: text("description"),
+    material: text("material"),
+    video_url: video,
+    width_mm: int("width_mm"),
+    height_mm: int("height_mm"),
+    depth_mm: int("depth_mm"),
+    warranty_months: int("warranty_months"),
+    min_stock: formData.has("min_stock") ? (intOrNull(formData.get("min_stock")) ?? 0) : undefined,
+    stock_mode: mode === "stock" || mode === "made_to_order" ? mode : undefined,
+    colors: formData.has("colors") ? splitColors(formData.get("colors")) : undefined,
+    photos: formData.has("photos") ? formData.getAll("photos").map(String).filter((p) => p.startsWith(`${company.id}/products/`)) : undefined,
   };
 
   const supabase = await createClient();
   let id = productId;
   if (id) {
     const { error } = await supabase.from("products").update(row).eq("id", id);
-    if (error) return { error: error.message };
+    if (error) return { error: friendly(error.message) };
   } else {
     const { data, error } = await supabase
       .from("products")
       .insert({ ...row, company_id: company.id })
       .select("id")
       .single();
-    if (error) return { error: error.message };
+    if (error) return { error: friendly(error.message) };
     id = data.id as string;
   }
 
@@ -122,4 +144,10 @@ export async function regeneratePortalToken(factoryId: string): Promise<{ error?
   if (!data?.length) return { error: "Ruxsat yo'q" };
   revalidatePath(`/zavodlar/${factoryId}`);
   return {};
+}
+
+function friendly(msg: string): string {
+  if (msg.includes("products_company_sku_uidx")) return "Bu SKU boshqa mahsulotda bor";
+  if (msg.includes("products_company_barcode_uidx")) return "Bu shtrix-kod boshqa mahsulotda bor";
+  return msg;
 }
