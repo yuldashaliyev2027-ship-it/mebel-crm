@@ -26,6 +26,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const canEdit = can(member, "factories.edit");
   const canCost = can(member, "costs.view");
+  const canStock = canEdit || can(member, "stock.edit");
 
   const [{ data: rawProducts }, costs, factories, { data: stock }] = await Promise.all([
     supabase
@@ -72,10 +73,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           <h1 className="text-2xl font-bold">Mahsulot katalogi</h1>
           <p className="text-sm text-slate-600">Buyurtma formasida shu ro&apos;yxatdan tanlanadi va narx avtomatik qo&apos;yiladi.</p>
         </div>
-        {canEdit && (
+        {canStock && (
           <div className="flex gap-2">
             <Link href="/katalog/ombor" className="btn-ghost">Omborlar</Link>
-            <a href="/katalog/eksport" className="btn-ghost">CSV eksport</a>
+            {canEdit && <a href="/katalog/eksport" className="btn-ghost">CSV eksport</a>}
           </div>
         )}
       </div>
@@ -129,7 +130,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   <tr key={p.id} className={p.is_active ? "" : "text-slate-400"}>
                     <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-slate-500">{p.sku}</td>
                     <td className="px-4 py-2">
-                      {canEdit ? (
+                      {canStock ? (
                         <Link href={`/katalog/${p.id}`} className="hover:text-brand-600">{p.name}</Link>
                       ) : (
                         p.name

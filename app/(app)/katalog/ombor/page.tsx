@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { requirePerm } from "@/lib/session";
+import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { WarehouseForm } from "../StockForms";
 import { MOVE_LABEL, type StockMoveKind } from "@/lib/catalog";
 import { formatDateTime, formatSum } from "@/lib/format";
 
 export default async function WarehousesPage() {
-  const { member } = await requirePerm("factories.edit");
+  const { member } = await requireAnyPerm("factories.edit", "stock.edit");
+  const canEdit = can(member, "factories.edit");
   const canCost = can(member, "costs.view");
   const supabase = await createClient();
 
@@ -62,14 +63,14 @@ export default async function WarehousesPage() {
           const s = perWh.get(w.id);
           return (
             <div key={w.id} className="space-y-1 border-t border-slate-100 pt-2 first:border-0 first:pt-0">
-              <WarehouseForm warehouse={w} />
+              {canEdit ? <WarehouseForm warehouse={w} /> : <p className="font-medium">{w.name}{w.address ? ` · ${w.address}` : ""}</p>}
               <p className="text-xs text-slate-500">{s ? `${s.items} xil mahsulot, ${s.units} dona` : "Bo'sh"}</p>
             </div>
           );
         })}
       </section>
 
-      <WarehouseForm />
+      {canEdit && <WarehouseForm />}
 
       <section className="card overflow-x-auto p-0">
         <h2 className="border-b border-slate-100 px-4 py-2 font-semibold">Kam qolganlar</h2>

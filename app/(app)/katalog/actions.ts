@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requirePerm } from "@/lib/session";
+import { requireAnyPerm, requirePerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { parseSum } from "@/lib/leads";
 import { CSV_COLUMNS, intOrNull, parseCsv, splitColors, type StockMoveKind } from "@/lib/catalog";
@@ -23,7 +23,7 @@ function dbError(msg: string): string {
 }
 
 export async function stockMove(productId: string, _: StockState, formData: FormData): Promise<StockState> {
-  await requirePerm("factories.edit");
+  await requireAnyPerm("factories.edit", "stock.edit");
   const kind = String(formData.get("kind") ?? "") as StockMoveKind;
   if (!MOVE_OK[kind]) return { error: "Amalni tanlang" };
   const warehouse = String(formData.get("warehouse_id") ?? "");
@@ -50,7 +50,7 @@ export async function stockMove(productId: string, _: StockState, formData: Form
 }
 
 export async function stockTransfer(productId: string, _: StockState, formData: FormData): Promise<StockState> {
-  await requirePerm("factories.edit");
+  await requireAnyPerm("factories.edit", "stock.edit");
   const from = String(formData.get("from") ?? "");
   const to = String(formData.get("to") ?? "");
   const qty = intOrNull(formData.get("qty"));

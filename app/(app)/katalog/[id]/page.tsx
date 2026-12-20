@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { requirePerm } from "@/lib/session";
+import { requireAnyPerm } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { ProductForm, type Photo } from "../ProductForm";
 import { StockMoveForm, StockTransferForm } from "../StockForms";
@@ -11,8 +11,9 @@ import { formatDateTime, formatSum } from "@/lib/format";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { member, company } = await requirePerm("factories.edit");
+  const { member, company } = await requireAnyPerm("factories.edit", "stock.edit");
   const canCost = can(member, "costs.view");
+  const canEdit = can(member, "factories.edit");
   const supabase = await createClient();
 
   const [{ data: p }, cost, { data: factories }, { data: warehouses }, { data: levels }, { data: moves }] = await Promise.all([
@@ -101,7 +102,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
       {activeWh.length === 0 ? (
         <div className="card text-sm text-slate-600">
-          Ombor harakati uchun avval <Link href="/katalog/ombor" className="text-brand-600 hover:underline">ombor qo&apos;shing</Link>.
+          Ombor harakati uchun avval <Link href="/katalog/ombor" className="text-brand-600 hover:underline">ombor qo&apos;shing</Link>
+          {canEdit ? "." : " (buni katalog tahrirlovchisi qiladi)."}
         </div>
       ) : (
         <>
@@ -110,6 +112,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </>
       )}
 
+      {canEdit && (
       <ProductForm
         productId={p.id}
         initial={{
@@ -124,6 +127,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         companyId={company.id}
         photos={photos}
       />
+      )}
 
       {(moves?.length ?? 0) > 0 && (
         <section className="card overflow-x-auto p-0">
