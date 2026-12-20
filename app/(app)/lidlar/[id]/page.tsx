@@ -19,6 +19,7 @@ import { StageActions } from "./StageActions";
 import { NoteForm } from "./NoteForm";
 import { companyLists } from "@/lib/settings";
 import { formatDateTime } from "@/lib/format";
+import { MergeLeadButton } from "./MergeLeadButton";
 
 const EVENT_ICON: Record<string, string> = {
   created: "＋",
@@ -26,6 +27,7 @@ const EVENT_ICON: Record<string, string> = {
   call: "☎",
   stage: "→",
   assign: "👤",
+  merge: "⇄",
 };
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,7 +39,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     supabase
       .from("leads")
       .select(
-        "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, customer_id, lost_reason, created_at, assignee:members!assigned_to(full_name)",
+        "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, customer_id, lost_reason, created_at, merged_into, assignee:members!assigned_to(full_name)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -59,6 +61,18 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     .order("created_at", { ascending: false });
   const linkedOrders = (linkedOrdersData ?? []) as { id: string; number: string }[];
 
+  const { data: dupData } = await supabase
+    .from("lead_duplicates")
+    .select("other_id, other_name, other_stage, other_source, other_created_at")
+    .eq("lead_id", lead.id);
+  const duplicates = (dupData ?? []) as {
+    other_id: string;
+    other_name: string;
+    other_stage: LeadStage;
+    other_source: LeadSource;
+    other_created_at: string;
+  }[];
+
   const canEdit = can(member, "leads.edit");
   const staff = canEdit ? await assignableStaff(member) : [];
   const stage = lead.stage as LeadStage;
@@ -75,6 +89,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             {assignee && <> · Mas&apos;ul: {assignee.full_name}</>}
             {lead.budget ? <> · {formatSum(lead.budget)}</> : null}
           </p>
+          {lead.customer_id && (
+            <Link href={`/mijozlar/${lead.customer_id}`} className="text-sm text-brand-600 hover:underline">
+              Mijoz kartasi (barcha buyurtma va murojaatlar) →
+            </Link>
+          )}
         </div>
         {lead.phone && (
           <div className="flex gap-2">
@@ -91,7 +110,33 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         )}
       </div>
 
-      {canEdit && (
+      {lead.merged_into && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <span>Bu lid dublikat edi va boshqa lidga birlashtirilgan. Tarixi o&apos;sha yerda.</span>
+          <Link href={`/lidlar/${lead.merged_into}`} className="btn py-1">Asosiy lidni ochish</Link>
+        </div>
+      )}
+
+      {!lead.merged_into && duplicates.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>
+            <b>Dublikat:</b> shu raqam bilan yana {duplicates.length} ta ochiq lid bor. Ikki kishi bir mijozga
+            qo&apos;ng&apos;iroq qilmasin — ularni shu lidga qo&apos;shing (tarix, izoh va ma&apos;lumotlar ko&apos;chadi).
+          </p>
+          <ul className="space-y-1">
+            {duplicates.map((d) => (
+              <li key={d.other_id} className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/lidlar/${d.other_id}`} className="hover:underline">
+                  {d.other_name} · {SOURCE_LABEL[d.other_source]} · {STAGE_LABEL[d.other_stage]} · {formatDateTime(d.other_created_at)}
+                </Link>
+                {canEdit && <MergeLeadButton keepId={lead.id} dropId={d.other_id} />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {canEdit && !lead.merged_into && (
         <StageActions
           leadId={lead.id}
           name={lead.full_name}
@@ -181,6 +226,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                           </>
                         )}
                         {e.kind === "assign" && <>Mas&apos;ul: <b>{e.body}</b></>}
+                        {e.kind === "merge" && <>Birlashtirildi: {e.body}</>}
                         {(e.kind === "note" || e.kind === "call") && (
                           <span className="whitespace-pre-wrap">{e.body}</span>
                         )}

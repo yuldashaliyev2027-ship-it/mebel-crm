@@ -186,7 +186,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <div className="grid gap-4 md:grid-cols-3">
         <section className="card space-y-1 text-sm">
           <h2 className="mb-1 font-semibold">Mijoz</h2>
-          <p className="font-medium">{customer?.full_name}</p>
+          {customer ? (
+            <Link href={`/mijozlar/${customer.id}`} className="font-medium text-brand-600 hover:underline">{customer.full_name}</Link>
+          ) : null}
           {customer?.phone && (
             <a href={`tel:${customer.phone}`} className="text-brand-600 hover:underline">{formatPhone(customer.phone)}</a>
           )}

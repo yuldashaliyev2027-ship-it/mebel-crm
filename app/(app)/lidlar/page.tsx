@@ -24,6 +24,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, lost_reason, updated_at, is_test, assignee:members!assigned_to(full_name)",
     )
     .or(`stage.in.(new,contacted,offer),updated_at.gte.${since}`)
+    .is("merged_into", null)
     .order("next_contact_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(500);
