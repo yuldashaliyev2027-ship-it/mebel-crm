@@ -182,7 +182,8 @@ begin
     returning n into k;
     new.code := 'IBRAT-' || to_char(d, 'YYYYMMDD') || '-' || lpad(k::text, 3, '0');
   end if;
-  if new.approval_required and new.approval_status = 'NOT_REQUIRED' then
+  -- Tasdiq faqat ai_decide_task orqali: yaratishda "APPROVED" berib bo'lmaydi
+  if new.approval_required then
     new.approval_status := 'PENDING';
   end if;
   if not new.approval_required then

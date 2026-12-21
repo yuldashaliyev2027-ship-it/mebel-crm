@@ -76,6 +76,15 @@ do $$ begin
   raise notice 'XATO: tasdiq talabi olib tashlandi';
 exception when others then raise notice 'OK: %', sqlerrm; end $$;
 
+-- 5b) Yaratishda soxta tasdiq va DONE bilan tug'ilish bloklanadi
+insert into ai_tasks (company_id, agent_code, title, approval_required, approval_status, status)
+  values (:'cid', 'SMM', 'Soxta tasdiq', true, 'APPROVED', 'BACKLOG') returning approval_status as fake \gset
+select case when :'fake' = 'PENDING' then 'OK: yaratishda APPROVED berib bo''lmaydi → PENDING' else 'XATO: ' || :'fake' end;
+do $$ begin
+  insert into ai_tasks (company_id, agent_code, title, status) values ((select id from companies limit 1), 'SMM', 'Tayyor tug''ilgan', 'DONE');
+  raise notice 'XATO: DONE holatida yaratildi';
+exception when others then raise notice 'OK: %', sqlerrm; end $$;
+
 -- 6) Favqulodda to'xtatish
 insert into ai_tasks (company_id, agent_code, title) values (:'cid', 'COPY', 'To''xtatishda kutadi') returning id as t4 \gset
 select ai_set_paused(:'cid', true, 'Sinov', 'boss');
