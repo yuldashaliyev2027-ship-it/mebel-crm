@@ -86,7 +86,7 @@ const fileFor = (u) => {
   const li = (m) => `<li><a href="${m.file}">${m.title.replace(/</g, "&lt;")}</a> <code>${m.route.replace(/</g, "&lt;")}</code></li>`;
   const group = (pred) => manifest.filter(pred).map(li).join("");
   fs.writeFileSync(path.join(OUT, "index.html"), `<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ibrat Business OS — DEMO</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:920px;margin:0 auto;padding:24px;color:#0f172a}
+<title>Ibrat Business OS — DEMO</title><meta name="claude:search" content="Static demo snapshot of a furniture company CRM with an AI marketing agency module, built from synthetic data. Browse dashboard, cashbook, reports, seven agent cabinets, campaign plan and content calendar, task pipeline with CEO quality control and approval queue. Buttons are disabled; it is a read-only snapshot."><style>body{font:15px/1.55 system-ui,sans-serif;max-width:920px;margin:0 auto;padding:24px;color:#0f172a}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px;color:#065f46}.b{background:#fde047;color:#422006;font-weight:700;padding:8px 12px;border-radius:8px}
 code{font-size:12px;color:#64748b}li{margin:3px 0}a{color:#065f46}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}@media(max-width:640px){.g{grid-template-columns:1fr}}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;font-size:14px}</style></head><body>
