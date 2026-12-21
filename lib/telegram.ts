@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { deploymentGuard } from "@/lib/deploy-guard";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 export const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "";
@@ -17,6 +18,8 @@ export async function sendMessage(
   extra: Record<string, unknown> = {},
 ): Promise<SendResult> {
   if (!TOKEN) return { ok: false, error: "TELEGRAM_BOT_TOKEN yo'q" };
+  // P0-04: preview/dev/test muhitdan real Telegram xabari chiqmaydi
+  if (!deploymentGuard(process.env).externalActionsAllowed) return { ok: false, error: "EXTERNAL_BLOCKED_NON_PRODUCTION", blocked: true };
   try {
     const res = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST",
@@ -35,7 +38,7 @@ export async function sendMessage(
 
 /** Navbatdagi xabarlarni yuborish. Bir martada 50 tagacha; nechta yuborilganini qaytaradi. */
 export async function dispatchPending(maxRounds = 4): Promise<number> {
-  if (!TOKEN) return 0;
+  if (!TOKEN || !deploymentGuard(process.env).externalActionsAllowed) return 0;
   const admin = createAdminClient();
   let sent = 0;
   for (let round = 0; round < maxRounds; round++) {
