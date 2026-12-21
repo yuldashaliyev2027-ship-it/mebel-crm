@@ -38,7 +38,7 @@ export default async function Integrations() {
         <section className={card} data-testid="ai-cost">
           <h2 className="mb-2 font-semibold text-emerald-900">AI xarajat nazorati (shu oy)</h2>
           <dl className="grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-stone-500">Provider holati</dt><dd className="font-medium">{ai.state}</dd>
+            <dt className="text-stone-500">Provider holati</dt><dd className="break-all font-medium">{ai.state}</dd>
             <dt className="text-stone-500">Oylik limit</dt><dd className="font-medium">{limit ? `$${limit}` : `o'rnatilmagan (taklif: $${PROPOSED_MONTHLY_USD})`}</dd>
             <dt className="text-stone-500">Haqiqiy sarf (real)</dt><dd>{usd(u.paid_real_usd)}</dd>
             <dt className="text-stone-500">Haqiqiy sarf (TEST)</dt><dd>{usd(u.paid_test_usd)}</dd>

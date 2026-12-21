@@ -14,6 +14,8 @@ test("Integratsiyalar: holat env nomlaridan, qiymat hech qachon chiqmaydi", () =
   assert.match(by.ai.note, /openrouter ✓/);
   assert.match(by.ai.note, /\$5/);
   assert.equal(by.telegram.state, "partial");
+  assert.match(by.telegram.note, /TELEGRAM_WEBHOOK_SECRET yo'q/);
+  assert.match(integrationRows({}, { externalActionsAllowed: false }).find((r) => r.id === "telegram")!.note, /TELEGRAM_BOT_TOKEN o'rnatilmagan/);
   for (const id of ["meta_ads", "google_ads", "publish", "backup"]) assert.equal(by[id].state, "off", id);
 });
 test("Integratsiyalar: preview'da AI va Telegram 'bloklangan', prod'da tayyor", () => {

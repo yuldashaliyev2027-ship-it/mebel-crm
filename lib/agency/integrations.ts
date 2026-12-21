@@ -19,7 +19,11 @@ export function integrationRows(env: Env, opts: { externalActionsAllowed: boolea
       state: has(env, "SUPABASE_SERVICE_ROLE_KEY") ? "on" : "off", note: "Xodim qo'shish, agent navbati, webhooklar uchun.", boss: has(env, "SUPABASE_SERVICE_ROLE_KEY") ? undefined : "Vercel env'ga SUPABASE_SERVICE_ROLE_KEY" },
     { id: "telegram", group: "Kommunikatsiya", name: "Telegram bot", vars: ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"],
       state: has(env, "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET") ? (opts.externalActionsAllowed ? "on" : "blocked") : has(env, "TELEGRAM_BOT_TOKEN") ? "partial" : "off",
-      note: opts.externalActionsAllowed ? "Admin buyruqlari: /profit /debts /sales /finance /leads /orders /marketing /approve /reject /stop." : "Bu muhitda (preview/dev) haqiqiy xabar yuborilmaydi." },
+      note: !has(env, "TELEGRAM_BOT_TOKEN") ? "TELEGRAM_BOT_TOKEN o'rnatilmagan."
+        : !has(env, "TELEGRAM_WEBHOOK_SECRET") ? "TELEGRAM_WEBHOOK_SECRET yo'q — webhook himoyasiz, ulanmaydi."
+        : opts.externalActionsAllowed ? "Admin buyruqlari: /profit /debts /sales /finance /leads /orders /marketing /approve /reject /stop."
+        : "Bu muhitda (preview/dev) haqiqiy xabar yuborilmaydi.",
+      boss: has(env, "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET") ? undefined : "Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET" },
     { id: "cron", group: "Kommunikatsiya", name: "Avtomatik hisobotlar (cron)", vars: ["CRON_SECRET"], state: has(env, "CRON_SECRET") ? "on" : "off", note: "Ertalab/kechqurun hisobot, agent navbati." },
     { id: "ai", group: "AI", name: `AI provider (${ai.provider ?? "tanlanmagan"}${ai.model ? ", " + ai.model : ""})`, vars: ["AI_PROVIDER", "AI_LLM_MODEL", "AI_LLM_ENABLED", "AI_LLM_MONTHLY_USD", ...keys.map((k) => k.v)],
       state: aiState,
