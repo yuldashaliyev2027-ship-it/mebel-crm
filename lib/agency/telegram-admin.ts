@@ -7,12 +7,13 @@ import { createFromCommand, processQueue, crmMetrics } from "./runner.ts";
 import { buildAgencyReport } from "./reports.ts";
 import { tashkentDate } from "./ids.ts";
 import { llmStatus } from "./llm.ts";
+import { BUSINESS_COMMANDS, BUSINESS_MENU, businessCommand } from "./tg-business.ts";
 
 // Telegram boshqaruv markazi. Faqat tasdiqlangan administratorlar:
 // botga ulangan, faol, kompaniya egasi yoki team.manage ruxsatli xodim.
 // /approve va /reject — faqat kompaniya egasi (Boss).
 
-const COMMANDS = ["/start", "/agents", "/task", "/tasks", "/content", "/copywriter", "/smm", "/seo", "/ads", "/analytics", "/kpi", "/report", "/budget", "/approve", "/reject", "/stop", "/resume", "/help"];
+const COMMANDS = ["/start", "/agents", "/task", "/tasks", "/content", "/copywriter", "/smm", "/seo", "/ads", "/analytics", "/kpi", "/report", "/budget", "/approve", "/reject", "/stop", "/resume", "/help", ...BUSINESS_COMMANDS];
 
 const MENU = `<b>IBRAT AI AGENCY — boshqaruv markazi</b>
 
@@ -27,7 +28,10 @@ const MENU = `<b>IBRAT AI AGENCY — boshqaruv markazi</b>
 /approve &lt;Task ID&gt; — tasdiqlash (faqat Boss)
 /reject &lt;Task ID&gt; [sabab] — rad etish (faqat Boss)
 /stop [sabab] — favqulodda to'xtatish
-/resume — davom ettirish`;
+/resume — davom ettirish
+
+<b>Biznes</b>
+${BUSINESS_MENU.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)b&gt;/g, "<$1b>")}`;
 
 type Admin = SupabaseClient;
 type Member = { id: string; company_id: string; full_name: string; role: string; permissions: string[] };
@@ -66,6 +70,13 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
   const actor = `tg:${m.id}`;
   const log = (action: string, details: Record<string, unknown> = {}) =>
     admin.rpc("_ai_log", { p_company: cid, p_task: null, p_actor: "telegram", p_action: action, p_details: { member: m.full_name, ...details } });
+
+  const biz = await businessCommand(admin, cid, cmd, arg);
+  if (biz !== null) {
+    await log("telegram.query", { cmd });
+    await sendMessage(chat, biz);
+    return true;
+  }
 
   switch (cmd) {
     case "/start":
@@ -167,7 +178,21 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
       const [code, ...why] = arg.split(/\s+/);
       if (!code) {
         const { data } = await admin.from("ai_tasks").select("code, title").eq("company_id", cid).eq("status", "APPROVAL").limit(10);
-        await sendMessage(chat, data?.length ? "<b>Tasdiq kutmoqda</b>\n" + data.map((t) => `• ${t.code} — ${h(t.title)}`).join("\n") + `\n\n${cmd} IBRAT-…` : "Tasdiq kutayotgan topshiriq yo'q.");
+        const { data: cs } = await admin.from("content_items").select("id, title, platform").eq("company_id", cid).eq("stage", "APPROVAL").limit(10);
+        const lines = [...(data ?? []).map((t) => `• ${t.code} — ${h(t.title)}`), ...(cs ?? []).map((c) => `• ${String(c.id).slice(0, 8)} — kontent: ${h(c.title)}`)];
+        await sendMessage(chat, lines.length ? "<b>Tasdiq kutmoqda</b>\n" + lines.join("\n") + `\n\n${cmd} &lt;ID&gt;${cmd === "/reject" ? " sabab" : ""}` : "Tasdiq kutayotgan narsa yo'q.");
+        return true;
+      }
+      // Kontent: ID ning birinchi 8 belgisi
+      if (/^[0-9a-f]{8}$/i.test(code)) {
+        const { data: cs } = await admin.from("content_items").select("id").eq("company_id", cid).eq("stage", "APPROVAL").limit(500);
+        const hit = (cs ?? []).filter((c) => String(c.id).startsWith(code.toLowerCase()));
+        if (hit.length !== 1) {
+          await sendMessage(chat, hit.length ? "ID bir nechta kontentga mos — to'liqroq yozing." : "Tasdiq kutayotgan kontent topilmadi.");
+          return true;
+        }
+        const { data, error } = await admin.rpc("content_decide", { p_id: hit[0].id, p_approve: cmd === "/approve", p_note: why.join(" ") || null });
+        await sendMessage(chat, error ? `❌ ${h(error.message)}` : `✅ Kontent ${code} → ${data === "READY" ? "nashrga tayyor (avtomatik nashr yo'q)" : "qayta ishlashga qaytdi"}`);
         return true;
       }
       const { data: t } = await admin.from("ai_tasks").select("id").eq("company_id", cid).eq("code", code.toUpperCase()).maybeSingle();

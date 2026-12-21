@@ -50,11 +50,13 @@ else
 fi
 psqlc -d restore_check -c "select 'FK buzilishi: ' || count(*) from orders o left join customers c on c.id = o.customer_id where c.id is null"
 
-echo "== 3. Rollback (0044_down, 0043_down, 0042_down) — tiklangan nusxada"
+echo "== 3. Rollback (0046_down, 0045_down, 0044_down, 0043_down, 0042_down) — tiklangan nusxada"
+echo "   content_items (0045) qatorlari: $(psqlc -d restore_check -c "select count(*) from content_items") — 0045_down ularni yo'qotadi (yo'riqnomada ogohlantirilgan)"
 CRM="companies customers leads orders order_items products members"
 crm_cs() { for t in $CRM; do echo "$t $(psqlc -d restore_check -c "select count(*) || ' ' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '-') from public.$t x")"; done; }
 pay_cs() { psqlc -d restore_check -c "select count(*) || ' ' || md5(string_agg(id || ':' || amount || ':' || direction || ':' || kind, '|' order by id)) from payments"; }
 crm_cs > "$OUT/crm_before.txt"; pay_cs > "$OUT/pay_before.txt"
+for m in 0046 0045; do docker cp "$ROOT/supabase/rollback/${m}_down.sql" "$C:/tmp/${m}_down.sql"; psqlc -d restore_check -f "/tmp/${m}_down.sql" > /dev/null; done
 docker cp "$ROOT/supabase/rollback/0044_down.sql" "$C:/tmp/0044_down.sql"
 docker cp "$ROOT/supabase/rollback/0043_down.sql" "$C:/tmp/0043_down.sql"
 docker cp "$ROOT/supabase/rollback/0042_down.sql" "$C:/tmp/0042_down.sql"
@@ -78,13 +80,15 @@ psqlc -d restore_check -c "alter table payments disable trigger payments_test_co
   -c "alter table payments enable trigger payments_test_context"
 psqlc -d restore_check -f /tmp/0043.sql > /dev/null
 psqlc -d restore_check -f /tmp/0044.sql > /dev/null
+for f in 0045_content_factory 0046_period_metrics_money_perm; do docker cp "$ROOT/supabase/migrations/$f.sql" "$C:/tmp/$f.sql"; psqlc -d restore_check -f "/tmp/$f.sql" > /dev/null; done
+psqlc -d restore_check -c "select '0045 qayta: content_items jadvali ' || count(*) from information_schema.tables where table_name = 'content_items'"
 crm_cs > "$OUT/crm_after_up.txt"
 diff -u "$OUT/crm_before.txt" "$OUT/crm_after_up.txt" && echo "PASS: qayta qo'llashdan keyin CRM bir xil"
 cs restore_check > "$OUT/reapplied.txt"
 # activity_log: is_test bayrog'ini tiklash UPDATE'i audit triggerida qayd etiladi (kutilgan, alohida ko'rsatiladi)
 echo "activity_log: $(grep '^activity_log ' "$OUT/source.txt" | cut -d' ' -f2) → $(grep '^activity_log ' "$OUT/reapplied.txt" | cut -d' ' -f2) (TEST bayrog'ini tiklash audit yozuvlari)"
-if diff <(grep -v '^ai_\|^activity_log ' "$OUT/source.txt") <(grep -v '^ai_\|^_rollback\|^activity_log ' "$OUT/reapplied.txt") > "$OUT/reapply.diff"; then
-  echo "PASS: biznes jadvallari (ai_* va audit jurnalidan tashqari) asl zaxira bilan to'liq bir xil"
+if diff <(grep -v '^ai_\|^activity_log \|^content_items ' "$OUT/source.txt") <(grep -v '^ai_\|^_rollback\|^activity_log \|^content_items ' "$OUT/reapplied.txt") > "$OUT/reapply.diff"; then
+  echo "PASS: biznes jadvallari (ai_*, content_items va audit jurnalidan tashqari) asl zaxira bilan to'liq bir xil"
 else
   echo "FARQ: $OUT/reapply.diff"; cat "$OUT/reapply.diff" | head -20
 fi
