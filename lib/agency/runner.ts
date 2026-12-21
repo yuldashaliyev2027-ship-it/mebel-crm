@@ -2,11 +2,13 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AGENT_BY_CODE, type AgentCode } from "./agents.ts";
 import { plan, review, type CommandKind } from "./ceo.ts";
-import { buildReport, fmtKpi, rowFromSheet, summarizeCash, type KpiResult } from "./kpi.ts";
+import { buildReport, fmtKpi, rowFromSheet, type KpiResult } from "./kpi.ts";
 import { idempotencyKey, tashkentDate } from "./ids.ts";
-import { llmStatus, runAgentLlm } from "./llm.ts";
+import { chooseProvider, complete, ProviderError, remainingBudget, type ProviderId } from "./providers.ts";
 import { readRange, sheetsStatus } from "./sheets.ts";
-import { GuardError } from "./guard.ts";
+import { assertPaidAllowed, GuardError } from "./guard.ts";
+import { deploymentGuard } from "../deploy-guard.ts";
+import type { VerifiedFact } from "./qc.ts";
 
 type Admin = SupabaseClient;
 
@@ -27,98 +29,82 @@ export type AiTask = {
   attempts: number;
   max_attempts: number;
   is_test: boolean;
+  environment: string;
+  lease_id: string | null;
   error_log: string | null;
   created_at: string;
   updated_at: string;
 };
 
-// ---------------------------------------------------------------------
-// Boss → CEO: topshiriq yaratish (rejalash + taqsimlash)
-// ---------------------------------------------------------------------
-export async function createFromCommand(
-  admin: Admin,
-  opts: { companyId: string; kind: CommandKind; text: string; actor: string; isTest?: boolean },
-): Promise<{ parent: AiTask; children: AiTask[]; duplicate: boolean }> {
-  const p = plan(opts.kind, opts.text);
-  const key = idempotencyKey(opts.actor, p.kind, p.goal, tashkentDate());
-
-  const { data: existing } = await admin
-    .from("ai_tasks").select("*").eq("company_id", opts.companyId).eq("idempotency_key", key).maybeSingle<AiTask>();
-  if (existing) {
-    const { data: kids } = await admin.from("ai_tasks").select("*").eq("parent_id", existing.id).order("created_at");
-    return { parent: existing, children: (kids ?? []) as AiTask[], duplicate: true };
-  }
-
-  const { data: parent, error } = await admin
-    .from("ai_tasks")
-    .insert({
-      company_id: opts.companyId,
-      agent_code: "CEO",
-      title: `Boss topshirig'i: ${p.goal}`.slice(0, 200),
-      description: `CEO rejasi: ${p.steps.map((s) => `${s.step}) ${AGENT_BY_CODE[s.agent].name}`).join(" → ")}`,
-      input: { kind: p.kind, text: opts.text, plan: p },
-      status: "BACKLOG",
-      priority: p.steps.some((s) => s.priority === "P0") ? "P0" : "P1",
-      kpi: p.steps.map((s) => s.kpi).join("; ").slice(0, 500),
-      idempotency_key: key,
-      is_test: !!opts.isTest,
-      created_by: opts.actor.startsWith("tg:") ? "telegram" : "boss",
-    })
-    .select("*")
-    .single<AiTask>();
-  if (error || !parent) {
-    // Parallel so'rov bir vaqtda yaratgan bo'lsa — takror
-    if (error?.code === "23505") return createFromCommand(admin, opts);
-    throw new Error(error?.message ?? "Topshiriq yaratilmadi");
-  }
-
-  const ids = new Map<number, string>();
-  const children: AiTask[] = [];
-  for (const s of p.steps) {
-    const deps = s.dependsOn.map((n) => ids.get(n)).filter(Boolean) as string[];
-    const { data: child, error: e2 } = await admin
-      .from("ai_tasks")
-      .insert({
-        company_id: opts.companyId,
-        parent_id: parent.id,
-        agent_code: s.agent,
-        title: s.title.slice(0, 200),
-        description: s.description,
-        input: { text: opts.text, step: s.step, depends_on: deps },
-        status: deps.length ? "BACKLOG" : "READY",
-        priority: s.priority,
-        kpi: s.kpi,
-        approval_required: s.approvalRequired,
-        is_test: !!opts.isTest,
-        created_by: "ceo",
-      })
-      .select("*")
-      .single<AiTask>();
-    if (e2 || !child) throw new Error(e2?.message ?? "Kichik topshiriq yaratilmadi");
-    ids.set(s.step, child.id);
-    children.push(child);
-  }
-  return { parent, children, duplicate: false };
+/** Ilova muhiti — topshiriq doirasi (P1-02) */
+export function taskEnvironment(): "production" | "preview" | "development" | "test" {
+  return deploymentGuard(process.env).env;
 }
 
 // ---------------------------------------------------------------------
-// Bog'liqliklar: oldingi qadam DONE bo'lsa keyingisi READY; hammasi DONE bo'lsa CEO yakuni READY
+// Boss → CEO: topshiriq yaratish — bitta tranzaksiyada (ai_create_plan), idempotent (P1-02)
+// Kalit doirasi: kompaniya + muhit + TEST/real (bazada) + buyruq turi + manba so'rovi.
+// sourceRequest: Telegram update_id yoki web forma nonce'i. Yo'q bo'lsa — (matn, kun).
 // ---------------------------------------------------------------------
+export async function createFromCommand(
+  admin: Admin,
+  opts: { companyId: string; kind: CommandKind; text: string; actor: string; isTest?: boolean; sourceRequest?: string | null },
+): Promise<{ parent: AiTask; children: AiTask[]; duplicate: boolean }> {
+  const p = plan(opts.kind, opts.text);
+  const env = taskEnvironment();
+  const isTest = !!opts.isTest;
+  const key = idempotencyKey(opts.companyId, env, isTest ? "test" : "real", p.kind, opts.actor,
+    opts.sourceRequest ? `req:${opts.sourceRequest}` : `${p.goal}|${tashkentDate()}`);
+
+  const { data, error } = await admin.rpc("ai_create_plan", {
+    p_company: opts.companyId,
+    p_environment: env,
+    p_is_test: isTest,
+    p_key: key,
+    p_parent: {
+      title: `Boss topshirig'i: ${p.goal}`.slice(0, 200),
+      description: `CEO rejasi: ${p.steps.map((s) => `${s.step}) ${AGENT_BY_CODE[s.agent].name}`).join(" → ")}`,
+      input: { kind: p.kind, text: opts.text, plan: p },
+      child_input: { text: opts.text, kind: p.kind },
+      priority: p.steps.some((s) => s.priority === "P0") ? "P0" : "P1",
+      kpi: p.steps.map((s) => s.kpi).join("; ").slice(0, 500),
+      created_by: opts.actor.startsWith("tg:") ? "telegram" : "boss",
+      source_request: opts.sourceRequest ?? null,
+    },
+    p_steps: p.steps.map((s) => ({
+      step: s.step, agent: s.agent, title: s.title.slice(0, 200), description: s.description, kpi: s.kpi,
+      priority: s.priority, approval_required: s.approvalRequired, depends_on: s.dependsOn,
+    })),
+  });
+  if (error) throw new Error(`Topshiriq yaratilmadi: ${error.message}`);
+  const r = data as { parent_id: string; duplicate: boolean };
+  const { data: parent } = await admin.from("ai_tasks").select("*").eq("id", r.parent_id).single<AiTask>();
+  const { data: kids } = await admin.from("ai_tasks").select("*").eq("parent_id", r.parent_id).order("created_at");
+  if (!parent) throw new Error("Topshiriq o'qilmadi");
+  return { parent, children: (kids ?? []) as AiTask[], duplicate: r.duplicate };
+}
+
+// ---------------------------------------------------------------------
+// Bog'liqliklar: oldingi qadam DONE bo'lsa keyingisi READY.
+// CEO yakuni: barcha bolalar YAKUNIY holatda (DONE/FAILED/BLOCKED/CANCELLED) va kamida bittasi DONE —
+// bitta agent yiqilsa ham mustaqil natijalar yo'qolmaydi, yakun "qisman" deb halol yoziladi.
+// ---------------------------------------------------------------------
+const TERMINAL = new Set(["DONE", "FAILED", "BLOCKED", "CANCELLED"]);
+
 export async function promoteReady(admin: Admin, companyId?: string): Promise<number> {
   let q = admin.from("ai_tasks").select("id, company_id, parent_id, agent_code, input, status").eq("status", "BACKLOG").limit(200);
   if (companyId) q = q.eq("company_id", companyId);
   const { data: backlog } = await q;
   let promoted = 0;
   for (const t of (backlog ?? []) as Pick<AiTask, "id" | "company_id" | "parent_id" | "agent_code" | "input" | "status">[]) {
-    if (t.agent_code === "CEO") {
+    if (t.agent_code === "CEO" && !t.parent_id) {
       const { data: kids } = await admin.from("ai_tasks").select("status").eq("parent_id", t.id);
-      if (!kids?.length || kids.some((k) => k.status !== "DONE")) continue;
+      if (!kids?.length || kids.some((k) => !TERMINAL.has(k.status)) || !kids.some((k) => k.status === "DONE")) continue;
     } else {
       const deps = (t.input?.depends_on as string[] | undefined) ?? [];
       if (!deps.length) continue;
       const { data: depRows } = await admin.from("ai_tasks").select("id, status, output").in("id", deps);
       if (!depRows || depRows.length !== deps.length || depRows.some((d) => d.status !== "DONE")) continue;
-      // Oldingi agent natijasi keyingisiga uzatiladi (handoff)
       const previous = depRows.map((d) => d.output);
       await admin.from("ai_tasks").update({ input: { ...t.input, previous } }).eq("id", t.id).eq("status", "BACKLOG");
     }
@@ -156,50 +142,48 @@ export type CrmMetrics = {
   roas: null;
 };
 
-export async function crmMetrics(admin: Admin, companyId: string, from: string, to: string): Promise<CrmMetrics> {
-  const toExcl = new Date(new Date(to + "T00:00:00+05:00").getTime() + 86_400_000).toISOString();
-  const fromTs = new Date(from + "T00:00:00+05:00").toISOString();
-
-  const [{ data: leads, error: e1 }, { data: orders, error: e2 }, { data: pays, error: e3 }] = await Promise.all([
-    admin.from("leads").select("source, stage").eq("company_id", companyId).eq("is_test", false).gte("created_at", fromTs).lt("created_at", toExcl).limit(10000),
-    admin.from("orders").select("sale_total, discount, status").eq("company_id", companyId).eq("is_test", false).gte("created_at", fromTs).lt("created_at", toExcl).not("status", "in", "(draft,cancelled)").limit(10000),
-    admin.from("payments").select("direction, kind, amount, voided_at, order:orders(is_test)").eq("company_id", companyId).gte("paid_at", fromTs).lt("paid_at", toExcl).limit(20000),
-  ]);
-  if (e1 || e2) throw new Error(`CRM o'qilmadi: ${(e1 ?? e2)?.message}`);
-  if (e3) throw new Error(`To'lovlar o'qilmadi: ${e3.message}`);
-  type PayRow = { direction: string; kind: string; amount: number; voided_at: string | null; order: { is_test: boolean } | { is_test: boolean }[] | null };
-  const cash = summarizeCash(((pays ?? []) as PayRow[]).map((p) => ({
-    ...p,
-    order_is_test: Array.isArray(p.order) ? p.order.some((o) => o.is_test) : !!p.order?.is_test,
-  })));
-
-  const L = (leads ?? []) as { source: string; stage: string }[];
-  const by = new Map<string, { leads: number; won: number }>();
-  for (const l of L) {
-    const b = by.get(l.source) ?? { leads: 0, won: 0 };
-    b.leads++;
-    if (WON.has(l.stage)) b.won++;
-    by.set(l.source, b);
-  }
-  const wonLeads = L.filter((l) => WON.has(l.stage)).length;
-  const O = (orders ?? []) as { sale_total: number; discount: number }[];
-  const ordersValue = O.reduce((s, o) => s + Number(o.sale_total) - Number(o.discount || 0), 0);
+/**
+ * CRM davr ko'rsatkichlari — bazadagi yagona hisob (crm_period_metrics → cash_totals).
+ * PostgREST qator limiti yo'q, yarim ochiq Toshkent davri, TEST/real konteksti aniq:
+ * TEST vazifa faqat TEST ma'lumotni, real vazifa faqat real ma'lumotni ko'radi (QA P0-01/P0-03/P1-03).
+ * `db` — foydalanuvchi sessiyasi (RLS + has_perm) yoki cron uchun admin mijoz.
+ */
+export async function crmMetrics(
+  db: Admin,
+  companyId: string,
+  from: string,
+  to: string,
+  opts: { isTest?: boolean } = {},
+): Promise<CrmMetrics> {
+  const { data, error } = await db.rpc("crm_period_metrics", { p_company: companyId, p_from: from, p_to: to, p_test: !!opts.isTest });
+  if (error) throw new Error(`CRM o'qilmadi: ${error.message}`);
+  type Rpc = {
+    leads: number; won: number; orders: number; orders_value: number;
+    by_source: { source: string; leads: number; won: number }[];
+    cash: { received: number; refunds: number; out: number; net: number };
+  };
+  const r = data as Rpc;
+  const leads = Number(r.leads);
+  const wonLeads = Number(r.won);
+  const orders = Number(r.orders);
+  const ordersValue = Number(r.orders_value);
+  const cashIn = Number(r.cash.received) - Number(r.cash.refunds);
 
   return {
     period: { from, to },
-    leads: L.length,
+    leads,
     wonLeads,
-    leadConversion: L.length ? wonLeads / L.length : null,
-    bySource: [...by.entries()]
-      .map(([source, b]) => ({ source: SOURCE_LABEL[source] ?? source, leads: b.leads, won: b.won, conversion: b.leads ? b.won / b.leads : null }))
+    leadConversion: leads ? wonLeads / leads : null,
+    bySource: (r.by_source ?? [])
+      .map((b) => ({ source: SOURCE_LABEL[b.source] ?? b.source, leads: Number(b.leads), won: Number(b.won), conversion: b.leads ? b.won / b.leads : null }))
       .sort((a, b) => b.leads - a.leads),
-    orders: O.length,
+    orders,
     ordersValue,
-    avgOrderValue: O.length ? ordersValue / O.length : null,
-    cashIn: cash.cashIn,
-    refunds: cash.refunds,
-    cashOut: cash.cashOut,
-    cashNet: cash.cashNet,
+    avgOrderValue: orders ? ordersValue / orders : null,
+    cashIn,
+    refunds: Number(r.cash.refunds),
+    cashOut: Number(r.cash.out),
+    cashNet: Number(r.cash.net),
     marketingSpend: null,
     cpl: null,
     cac: null,
@@ -228,12 +212,13 @@ async function runAnalyst(admin: Admin, t: AiTask): Promise<Record<string, unkno
       issues: rep.issues,
       rows: rep.rows.map((r) => ({ row: r.row, channel: r.channel, status: r.status, kpi: r.kpi })),
       sources: [`Google Sheets: ${range}`],
-      is_test: /_TEST_ONLY/.test(range),
+      is_test: t.is_test || /_TEST_ONLY/.test(range),
     };
   }
   const from = String(t.input.from ?? monthStart());
   const to = String(t.input.to ?? tashkentDate());
-  const m = await crmMetrics(admin, t.company_id, from, to);
+  // TEST topshiriq — TEST CRM ma'lumoti, real — real (P1-03). Kontekst topshiriqdan, agentdan emas.
+  const m = await crmMetrics(admin, t.company_id, from, to, { isTest: t.is_test });
   const missing = ["Reklama xarajati (Meta/Google Ads ulanmagan, CRM'da alohida yuritilmaydi) — CPL, CAC, ROAS: N/A"];
   if (m.leads === 0) missing.push("Davrda lid yo'q — konversiya N/A");
   const summary =
@@ -245,35 +230,54 @@ async function runAnalyst(admin: Admin, t: AiTask): Promise<Record<string, unkno
     data_status: m.leads || m.orders ? "VERIFIED" : "MISSING",
     metrics: m,
     missing_data: missing,
-    sources: ["Supabase CRM: leads, orders, payments (is_test=false)"],
-    is_test: false,
+    sources: [`Supabase CRM: crm_period_metrics (is_test=${t.is_test})`],
+    is_test: t.is_test,
   };
 }
 
 async function runCeoSummary(admin: Admin, t: AiTask): Promise<Record<string, unknown>> {
-  const { data: kids } = await admin.from("ai_tasks").select("code, agent_code, title, output, status").eq("parent_id", t.id).order("created_at");
+  const { data: kids } = await admin.from("ai_tasks").select("code, agent_code, title, output, status, error_log").eq("parent_id", t.id).order("created_at");
   const parts = (kids ?? []).map((k) => ({
     task: k.code,
     agent: AGENT_BY_CODE[k.agent_code as AgentCode]?.name ?? k.agent_code,
     status: k.status,
-    summary: (k.output as { summary?: string } | null)?.summary ?? "",
+    synthetic: !!(k.output as { synthetic?: boolean } | null)?.synthetic,
+    summary: k.status === "DONE" ? ((k.output as { summary?: string } | null)?.summary ?? "") : `${k.status}: ${(k.error_log ?? "").slice(0, 200)}`,
   }));
+  const done = parts.filter((p) => p.status === "DONE").length;
+  const synthetic = parts.filter((p) => p.synthetic).length;
+  const outcome = done === parts.length ? "COMPLETE" : "PARTIAL";
   return {
-    summary: `Boss topshirig'i bajarildi: ${parts.length} ta qadam. ` + parts.map((p) => `${p.agent}: ${p.summary}`).join(" | ").slice(0, 1500),
+    summary:
+      `${t.is_test ? "🧪 TEST — " : ""}Boss topshirig'i: ${done}/${parts.length} qadam bajarildi` +
+      (outcome === "PARTIAL" ? " (qisman — yiqilgan qadamlar quyida)" : "") +
+      (synthetic ? `; ${synthetic} tasi SINTETIK (mock) natija, real AI emas` : "") + ". " +
+      parts.map((p) => `${p.agent}: ${p.summary}`).join(" | ").slice(0, 1500),
+    outcome,
     deliverables: parts,
     sources: parts.map((p) => p.task),
+    is_test: t.is_test,
   };
 }
 
-async function spentThisMonthUsd(admin: Admin, companyId: string): Promise<number> {
-  const { data } = await admin.from("ai_audit_log").select("details").eq("company_id", companyId).eq("action", "llm.call").gte("created_at", monthStart() + "T00:00:00+05:00");
-  return (data ?? []).reduce((s, r) => s + Number((r.details as { usd?: number })?.usd ?? 0), 0);
+/** Oylik pullik AI xarajati — budjet nazorati: TEST topshiriqdagi haqiqiy chaqiruvlar ham kiradi (P1-04) */
+async function paidThisMonthUsd(admin: Admin, companyId: string): Promise<number> {
+  const { data, error } = await admin.rpc("ai_usage_summary", { p_company: companyId, p_from: monthStart() + "T00:00:00+05:00" });
+  if (error) throw new GuardError("BUDGET", `Xarajatni hisoblab bo'lmadi — pullik so'rov bloklandi: ${error.message}`);
+  return Number((data as { paid_total_usd?: number })?.paid_total_usd ?? 0);
 }
 
-function promptPackage(t: AiTask) {
+/** Ommaviy matn tekshiruvi uchun manbali faktlar: katalog narxlari (bazadan, agentdan emas) */
+async function verifiedFacts(admin: Admin, companyId: string): Promise<VerifiedFact[]> {
+  const { data } = await admin.from("products").select("id, name, base_price").eq("company_id", companyId).eq("is_active", true).gt("base_price", 0).limit(1000);
+  return (data ?? []).map((p) => ({ kind: "price" as const, amount: Number(p.base_price), source: `catalog:products/${p.id}`, label: p.name }));
+}
+
+export function promptPackage(t: AiTask) {
   const a = AGENT_BY_CODE[t.agent_code];
   return {
-    summary: `${a.name} uchun LLM ulanmagan — topshiriq bloklandi. Quyidagi tayyor so'rovni ChatGPT/Claude'ga qo'lda berish mumkin.`,
+    summary: `${a.name} uchun AI provider tayyor emas — topshiriq bloklandi. Quyidagi tayyor so'rovni qo'lda berish mumkin.`,
+    kind: "prompt_package" as const,
     prompt_package: {
       system: a.runtimePrompt,
       user: `Task ID: ${t.code}\nTopshiriq: ${t.title}\n${t.description ?? ""}\nBoss matni: ${String(t.input.text ?? "")}\n` +
@@ -284,49 +288,90 @@ function promptPackage(t: AiTask) {
 }
 
 // ---------------------------------------------------------------------
-// Navbat ishlovchisi
+// Navbat ishlovchisi — vaqt bilan cheklangan (P1-06)
+//   deadlineMs: cron maxDuration (60 s) dan kam; har topshiriq oldidan qolgan vaqt tekshiriladi;
+//   AI chaqiruvi timeout = min(AI_LLM_TIMEOUT_MS, qolgan vaqt); lease = 120 s (ishlov muddatidan uzun);
+//   har yakunlash lease_id bilan — muddati o'tib boshqa ishchiga o'tgan topshiriqni eski ishchi yopolmaydi.
 // ---------------------------------------------------------------------
-export async function processQueue(admin: Admin, limit = 5): Promise<{ processed: number; results: { code: string; status: string }[] }> {
-  await promoteReady(admin);
-  const { data: claimed, error } = await admin.rpc("ai_claim_tasks", { p_limit: limit });
-  if (error) throw new Error(error.message);
-  const results: { code: string; status: string }[] = [];
+export type QueueOptions = { limit?: number; deadlineMs?: number; leaseSeconds?: number; environment?: string | null };
 
-  for (const t of (claimed ?? []) as AiTask[]) {
-    const agent = AGENT_BY_CODE[t.agent_code];
-    let status = "";
-    try {
-      let output: Record<string, unknown>;
-      if (t.agent_code === "ANALYST") output = await runAnalyst(admin, t);
-      else if (t.agent_code === "CEO") output = await runCeoSummary(admin, t);
-      else if (!llmStatus().ready) {
-        const { data } = await admin.rpc("ai_finish_task", {
-          p_task: t.id, p_ok: false, p_output: promptPackage(t),
-          p_error: "LLM ulanmagan: ANTHROPIC_API_KEY, AI_LLM_ENABLED=true va AI_LLM_MONTHLY_USD kerak (Boss tasdig'i)",
-          p_blocked: true, p_actor: `agent:${t.agent_code}`,
-        });
-        results.push({ code: t.code, status: String(data) });
-        continue;
-      } else {
-        const r = await runAgentLlm(agent, promptPackage(t).prompt_package.user, await spentThisMonthUsd(admin, t.company_id));
-        await admin.rpc("_ai_log", { p_company: t.company_id, p_task: t.id, p_actor: `agent:${t.agent_code}`, p_action: "llm.call", p_details: { usd: r.usd, model: r.model } });
-        output = r.output;
-      }
-      const { data: st, error: fe } = await admin.rpc("ai_finish_task", { p_task: t.id, p_ok: true, p_output: output, p_actor: `agent:${t.agent_code}` });
-      if (fe) throw new Error(fe.message);
-      status = String(st);
-      // CEO sifat nazorati
-      const qc = review(t.agent_code, output, (t.input.approved_facts as string[] | undefined) ?? []);
-      const { data: st2 } = await admin.rpc("ai_review_task", { p_task: t.id, p_pass: qc.pass, p_note: qc.issues.join("; ") || null });
-      status = String(st2);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      const blocked = e instanceof GuardError;
-      const { data } = await admin.rpc("ai_finish_task", { p_task: t.id, p_ok: false, p_error: msg.slice(0, 1000), p_blocked: blocked, p_actor: `agent:${t.agent_code}` });
-      status = String(data ?? "ERROR");
+export async function processQueue(admin: Admin, optsIn: number | QueueOptions = {}): Promise<{ processed: number; results: { code: string; status: string }[]; stoppedEarly: boolean }> {
+  const opts: QueueOptions = typeof optsIn === "number" ? { limit: optsIn } : optsIn;
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + (opts.deadlineMs ?? 50_000);
+  const limit = opts.limit ?? 5;
+  const env = opts.environment === undefined ? taskEnvironment() : opts.environment;
+  const guard = deploymentGuard(process.env);
+  const llmTimeout = Number(process.env.AI_LLM_TIMEOUT_MS || 40_000);
+  const results: { code: string; status: string }[] = [];
+  let stoppedEarly = false;
+
+  await promoteReady(admin);
+  while (results.length < limit) {
+    if (remainingBudget(deadlineAt) < 8_000) { stoppedEarly = true; break; }
+    // Bittadan olinadi: ishlay olmaydigan topshiriqni lease bilan band qilib qo'ymaslik uchun
+    const { data: claimed, error } = await admin.rpc("ai_claim_tasks", { p_limit: 1, p_lease_seconds: opts.leaseSeconds ?? 120, p_environment: env });
+    if (error) throw new Error(error.message);
+    const t = ((claimed ?? []) as AiTask[])[0];
+    if (!t) {
+      if (await promoteReady(admin)) continue;
+      break;
     }
-    results.push({ code: t.code, status });
+    results.push({ code: t.code, status: await runOne(admin, t, { deadlineAt, llmTimeout, externalAllowed: guard.externalActionsAllowed }) });
   }
   if (results.some((r) => r.status === "DONE")) await promoteReady(admin);
-  return { processed: results.length, results };
+  return { processed: results.length, results, stoppedEarly };
+}
+
+async function runOne(admin: Admin, t: AiTask, ctx: { deadlineAt: number; llmTimeout: number; externalAllowed: boolean }): Promise<string> {
+  const finish = async (args: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc("ai_finish_task", { p_task: t.id, p_actor: `agent:${t.agent_code}`, p_lease: t.lease_id, ...args });
+    if (error) throw new Error(error.message);
+    return String(data);
+  };
+  try {
+    let output: Record<string, unknown>;
+    let provider: ProviderId | "server" = "server";
+    if (t.agent_code === "ANALYST") output = await runAnalyst(admin, t);
+    else if (t.agent_code === "CEO") output = await runCeoSummary(admin, t);
+    else {
+      const choice = chooseProvider(process.env, { isTest: t.is_test, externalActionsAllowed: ctx.externalAllowed });
+      if (!choice.use) {
+        return await finish({ p_ok: false, p_output: { ...promptPackage(t), provider_state: choice.status.state }, p_error: `${choice.status.state}: ${choice.status.reason}`, p_blocked: true, p_error_kind: "CONFIG" });
+      }
+      provider = choice.use;
+      if (provider !== "mock") {
+        assertPaidAllowed({ enabled: true, hasKey: true, spentThisMonth: await paidThisMonthUsd(admin, t.company_id), monthlyBudget: choice.status.monthlyUsd, estimate: 0.15 });
+      }
+      const budget = remainingBudget(ctx.deadlineAt);
+      if (budget < 5_000) throw new ProviderError("TIMEOUT", "Ishchi muddati tugadi — keyingi navbatga qoldirildi");
+      const pkg = promptPackage(t).prompt_package;
+      const r = await complete(provider, choice.status.model, {
+        system: pkg.system, user: pkg.user, agentCode: t.agent_code, signal: new AbortController().signal,
+        timeoutMs: Math.min(ctx.llmTimeout, budget),
+        simulate: t.is_test ? (t.input.mock_simulate as "slow" | "timeout" | "unavailable" | undefined) : undefined,
+      });
+      await admin.rpc("_ai_log", { p_company: t.company_id, p_task: t.id, p_actor: `agent:${t.agent_code}`, p_action: "llm.call",
+        p_details: { usd: r.usd, model: r.model, provider: r.provider, synthetic: r.synthetic } });
+      output = { ...r.output, provider: r.provider, synthetic: r.synthetic };
+    }
+    let status = await finish({ p_ok: true, p_output: { ...output, is_test: t.is_test } });
+    // CEO sifat nazorati — kontekst va manbali faktlar bilan (P1-01)
+    const qc = review(t.agent_code, { ...output, is_test: t.is_test }, (t.input.approved_facts as string[] | undefined) ?? [], {
+      kind: String(t.input.kind ?? ""), facts: provider === "server" ? [] : await verifiedFacts(admin, t.company_id), taskIsTest: t.is_test,
+    });
+    const { data: st2, error: re } = await admin.rpc("ai_review_task", { p_task: t.id, p_pass: qc.pass, p_note: qc.issues.join("; ") || null, p_retryable: qc.retryable });
+    if (re) throw new Error(re.message);
+    status = String(st2);
+    return status;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const kind = e instanceof GuardError ? "GUARD" : e instanceof ProviderError ? e.kind : "TRANSIENT";
+    try {
+      return await finish({ p_ok: false, p_error: msg.slice(0, 1000), p_blocked: kind === "GUARD", p_error_kind: kind });
+    } catch (fe) {
+      // Lease boshqa ishchiga o'tgan yoki topshiriq bekor qilingan — natija yozilmaydi (to'g'ri xatti-harakat)
+      return `REJECTED: ${fe instanceof Error ? fe.message : String(fe)}`.slice(0, 200);
+    }
+  }
 }
