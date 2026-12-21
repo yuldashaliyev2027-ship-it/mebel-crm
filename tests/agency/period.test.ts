@@ -29,3 +29,21 @@ test("P0-03 noto'g'ri oraliq rad etiladi", () => {
   assert.equal(isIsoDate("2025-02-30"), false);
   assert.equal(isIsoDate("2024-02-29"), true);
 });
+
+import { namedPeriod, periodFromWord } from "../../lib/period.ts";
+test("Nomli davrlar: bugun/kecha/7/30/oy/o'tgan oy/yil/oraliq", () => {
+  const t = "2026-03-01";
+  assert.deepEqual([namedPeriod("today", t).from, namedPeriod("today", t).to], [t, t]);
+  assert.deepEqual([namedPeriod("yesterday", t).from], ["2026-02-28"]);
+  assert.deepEqual([namedPeriod("7d", t).from, namedPeriod("7d", t).to], ["2026-02-23", t]);
+  assert.equal(namedPeriod("30d", t).from, "2026-01-31");
+  assert.deepEqual([namedPeriod("month", t).from, namedPeriod("month", t).to], ["2026-03-01", t]);
+  assert.deepEqual([namedPeriod("prev_month", t).from, namedPeriod("prev_month", t).to], ["2026-02-01", "2026-02-28"]);
+  assert.deepEqual([namedPeriod("prev_month", "2024-03-15").to], ["2024-02-29"]);
+  assert.equal(namedPeriod("year", t).from, "2026-01-01");
+  assert.deepEqual([namedPeriod("custom", t, { from: "2026-01-05", to: "2026-01-10" }).from], ["2026-01-05"]);
+  assert.equal(namedPeriod("custom", t, { from: "2026-01-10", to: "2026-01-05" }).key, "month");
+  assert.equal(namedPeriod("custom", t, { from: "2026-02-30", to: "2026-03-01" }).key, "month");
+  assert.equal(namedPeriod("nimadir", t).key, "month");
+  assert.deepEqual(["bugun", "kecha", "7", "30", "o'tgan", "yil", ""].map(periodFromWord), ["today", "yesterday", "7d", "30d", "prev_month", "year", "month"]);
+});
