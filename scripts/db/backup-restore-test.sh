@@ -50,13 +50,15 @@ else
 fi
 psqlc -d restore_check -c "select 'FK buzilishi: ' || count(*) from orders o left join customers c on c.id = o.customer_id where c.id is null"
 
-echo "== 3. Rollback (0043_down, 0042_down) — tiklangan nusxada"
+echo "== 3. Rollback (0044_down, 0043_down, 0042_down) — tiklangan nusxada"
 CRM="companies customers leads orders order_items products members"
 crm_cs() { for t in $CRM; do echo "$t $(psqlc -d restore_check -c "select count(*) || ' ' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '-') from public.$t x")"; done; }
 pay_cs() { psqlc -d restore_check -c "select count(*) || ' ' || md5(string_agg(id || ':' || amount || ':' || direction || ':' || kind, '|' order by id)) from payments"; }
 crm_cs > "$OUT/crm_before.txt"; pay_cs > "$OUT/pay_before.txt"
+docker cp "$ROOT/supabase/rollback/0044_down.sql" "$C:/tmp/0044_down.sql"
 docker cp "$ROOT/supabase/rollback/0043_down.sql" "$C:/tmp/0043_down.sql"
 docker cp "$ROOT/supabase/rollback/0042_down.sql" "$C:/tmp/0042_down.sql"
+psqlc -d restore_check -f /tmp/0044_down.sql > /dev/null
 psqlc -d restore_check -f /tmp/0043_down.sql > /dev/null
 psqlc -d restore_check -f /tmp/0042_down.sql > /dev/null
 crm_cs > "$OUT/crm_after_down.txt"; pay_cs > "$OUT/pay_after_down.txt"
@@ -66,14 +68,16 @@ psqlc -d restore_check -c "select 'payments.is_test ustuni: ' || count(*) from i
   -c "select 'zaxiralangan TEST to''lovlar: ' || count(*) from _rollback_0042_payments_is_test" \
   -c "select 'ai_tasks.environment ustuni: ' || count(*) from information_schema.columns where table_name='ai_tasks' and column_name='environment'"
 
-echo "== 4. Qayta qo'llash (0042, 0043) va TEST bayroqlarini tiklash"
+echo "== 4. Qayta qo'llash (0042, 0043, 0044) va TEST bayroqlarini tiklash"
 docker cp "$ROOT/supabase/migrations/0042_test_isolation_finance.sql" "$C:/tmp/0042.sql"
 docker cp "$ROOT/supabase/migrations/0043_agency_hardening.sql" "$C:/tmp/0043.sql"
+docker cp "$ROOT/supabase/migrations/0044_debtors_real_only.sql" "$C:/tmp/0044.sql"
 psqlc -d restore_check -f /tmp/0042.sql > /dev/null
 psqlc -d restore_check -c "alter table payments disable trigger payments_test_context" \
   -c "update payments p set is_test = true from _rollback_0042_payments_is_test b where b.id = p.id" \
   -c "alter table payments enable trigger payments_test_context"
 psqlc -d restore_check -f /tmp/0043.sql > /dev/null
+psqlc -d restore_check -f /tmp/0044.sql > /dev/null
 crm_cs > "$OUT/crm_after_up.txt"
 diff -u "$OUT/crm_before.txt" "$OUT/crm_after_up.txt" && echo "PASS: qayta qo'llashdan keyin CRM bir xil"
 cs restore_check > "$OUT/reapplied.txt"
