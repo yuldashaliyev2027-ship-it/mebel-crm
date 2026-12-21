@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dispatchPending } from "@/lib/telegram";
+import { publishAgencyReports } from "@/lib/agency/reports";
+import { processQueue } from "@/lib/agency/runner";
 
 export const maxDuration = 60;
 
@@ -15,6 +17,13 @@ export async function GET(req: NextRequest) {
   const admin = createAdminClient();
   const { data: queued, error } = await admin.rpc("queue_daily_digest");
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  // AI agentlik: 09:00 Morning Brief + navbat. Xato bo'lsa ham CRM xulosasi yuboriladi.
+  let agency: unknown = null;
+  try {
+    agency = { queue: await processQueue(admin, 10), morning: await publishAgencyReports(admin, "morning") };
+  } catch (e) {
+    agency = { error: e instanceof Error ? e.message : String(e) };
+  }
   const sent = await dispatchPending(10);
-  return NextResponse.json({ ok: true, queued, sent });
+  return NextResponse.json({ ok: true, queued, sent, agency });
 }

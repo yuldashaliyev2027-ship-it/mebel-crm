@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendMessage } from "@/lib/telegram";
+import { handleAgencyCommand, isAgencyCommand } from "@/lib/agency/telegram-admin";
 
 const ORDERS_BUTTON = "📦 Buyurtmalarim";
 const customerKeyboard = { reply_markup: { keyboard: [[{ text: ORDERS_BUTTON }]], resize_keyboard: true } };
@@ -28,6 +29,11 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
 
   try {
+    // AI agentlik buyruqlari (faqat rahbariyat). /start <kod> — ulash, bu yerga tushmaydi.
+    if (isAgencyCommand(text) && !(text.startsWith("/start") && text.split(/\s+/)[1])) {
+      if (await handleAgencyCommand(admin, chat, text)) return NextResponse.json({ ok: true });
+    }
+
     if (text.startsWith("/start")) {
       const code = text.split(/\s+/)[1] ?? "";
       if (!code) {
