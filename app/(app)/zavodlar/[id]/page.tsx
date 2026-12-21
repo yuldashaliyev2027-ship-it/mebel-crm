@@ -13,10 +13,10 @@ export default async function FactoryPage({ params }: { params: Promise<{ id: st
   const { member } = await requireAnyPerm("factories.view", "factories.edit");
   const supabase = await createClient();
 
-  const [{ data: f }, { data: orders }, { data: products }] = await Promise.all([
+  const [{ data: f }, { data: orders }, { data: products }, { data: sc }] = await Promise.all([
     supabase
       .from("factories")
-      .select("id, name, contact_person, phone, city, avg_days, rating, notes, portal_token")
+      .select("id, name, contact_person, phone, city, avg_days, rating, notes, portal_token, portal_expires_at")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -27,12 +27,18 @@ export default async function FactoryPage({ params }: { params: Promise<{ id: st
       .order("deadline", { ascending: true, nullsFirst: false })
       .limit(50),
     supabase.from("products").select("id, name, category, base_price").eq("factory_id", id).order("name"),
+    supabase
+      .from("factory_scorecard")
+      .select("done, on_time, with_due, on_time_pct, avg_days, avg_delay_days, reworked, rework_pct, active, overdue_now, score")
+      .eq("factory_id", id)
+      .maybeSingle(),
   ]);
   if (!f) notFound();
 
   return (
     <div className="max-w-5xl space-y-4">
       <h1 className="text-2xl font-bold">{f.name}</h1>
+      {sc && <Scorecard sc={sc} />}
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
@@ -88,9 +94,49 @@ export default async function FactoryPage({ params }: { params: Promise<{ id: st
             {!products?.length && <p className="text-sm text-slate-500">Katalogda bu zavod mahsuloti yo&apos;q.</p>}
           </section>
 
-          <PortalLink factoryId={f.id} factoryName={f.name} token={f.portal_token} canEdit={can(member, "factories.edit")} />
+          <PortalLink factoryId={f.id} factoryName={f.name} token={f.portal_token} expiresAt={f.portal_expires_at} canEdit={can(member, "factories.edit")} />
         </aside>
       </div>
     </div>
+  );
+}
+
+type Sc = {
+  done: number;
+  on_time: number;
+  with_due: number;
+  on_time_pct: number | null;
+  avg_days: number | null;
+  avg_delay_days: number | null;
+  reworked: number;
+  rework_pct: number | null;
+  active: number;
+  overdue_now: number;
+  score: number | null;
+};
+
+function Scorecard({ sc }: { sc: Sc }) {
+  const tile = (label: string, value: string, tone = "", hint?: string) => (
+    <div className="rounded-lg bg-slate-50 p-3">
+      <div className="text-xs text-slate-500">{label}</div>
+      <div className={`text-lg font-bold ${tone}`}>{value}</div>
+      {hint && <div className="text-xs text-slate-500">{hint}</div>}
+    </div>
+  );
+  const scoreTone = sc.score === null ? "text-slate-400" : sc.score >= 75 ? "text-emerald-700" : sc.score >= 50 ? "text-amber-700" : "text-rose-700";
+  return (
+    <section className="card space-y-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {tile("Reyting ball", sc.score === null ? "—" : `${sc.score}/100`, scoreTone, sc.score === null ? "kamida 3 ta bajarilgan buyurtma kerak" : undefined)}
+        {tile("Muddatida", sc.on_time_pct === null ? "—" : `${sc.on_time_pct}%`, sc.on_time_pct !== null && sc.on_time_pct < 70 ? "text-rose-700" : "", `${sc.on_time} / ${sc.with_due}`)}
+        {tile("O'rtacha tayyorlash", sc.avg_days === null ? "—" : `${sc.avg_days} kun`)}
+        {tile("Qayta ishlash", sc.rework_pct === null ? "—" : `${sc.rework_pct}%`, sc.reworked ? "text-amber-700" : "", "sifat nazoratidan qaytgan")}
+        {tile("Hozir ishda", String(sc.active), sc.overdue_now ? "text-rose-700" : "", sc.overdue_now ? `${sc.overdue_now} tasi kechikkan` : undefined)}
+      </div>
+      <p className="text-xs text-slate-500">
+        Ball: muddatida bajarish 50%, sifat (qayta ishlashsiz) 30%, sizning bahoyingiz 20%.
+        {sc.avg_delay_days ? ` Kechikkanda o'rtacha ${sc.avg_delay_days} kun kech.` : ""}
+      </p>
+    </section>
   );
 }

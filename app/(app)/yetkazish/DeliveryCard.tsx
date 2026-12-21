@@ -33,11 +33,14 @@ export function DeliveryCard({
   companyId,
   canAct,
   showOrderLink,
+  extra,
 }: {
   d: DeliveryRow;
   companyId: string;
   canAct: boolean;
   showOrderLink: boolean;
+  /** Dispetcher uchun: transport, o'rnatish */
+  extra?: { vehicle: string | null; installer: string | null; install: boolean };
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "deliver" | "fail">("none");
@@ -118,6 +121,13 @@ export function DeliveryCard({
         ☎ <a href={`tel:${d.customer_phone}`} className="text-brand-600">{formatPhone(d.customer_phone)}</a>
         {d.driver_name && <span className="text-slate-500"> · Haydovchi: {d.driver_name}</span>}
       </p>
+      {extra && (extra.vehicle || extra.install) && (
+        <p className="text-slate-600">
+          {extra.vehicle && <>🚚 {extra.vehicle}</>}
+          {extra.vehicle && extra.install && " · "}
+          {extra.install && <>🔧 O&apos;rnatish{extra.installer ? `: ${extra.installer}` : " (o'rnatuvchi tanlanmagan)"}</>}
+        </p>
+      )}
       {open && d.to_collect > 0 && (
         <p className="rounded bg-amber-50 px-2 py-1 font-medium text-amber-900">Mijozdan olinadi: {formatSum(d.to_collect)}</p>
       )}

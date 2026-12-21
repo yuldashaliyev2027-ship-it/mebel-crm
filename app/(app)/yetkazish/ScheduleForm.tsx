@@ -11,11 +11,13 @@ export function ScheduleForm({
   orderId,
   orders,
   drivers,
+  vehicles = [],
   compact,
 }: {
   orderId?: string;
   orders?: { id: string; label: string }[];
   drivers: { id: string; full_name: string }[];
+  vehicles?: { id: string; name: string }[];
   compact?: boolean;
 }) {
   const router = useRouter();
@@ -24,6 +26,9 @@ export function ScheduleForm({
   const [when, setWhen] = useState(`${tashkentToday(1)}T10:00`);
   const [cost, setCost] = useState<number | null>(null);
   const [note, setNote] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  const [install, setInstall] = useState(false);
+  const [installer, setInstaller] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
@@ -39,7 +44,7 @@ export function ScheduleForm({
         e.preventDefault();
         setError(null);
         start(async () => {
-          const res = await scheduleDelivery({ orderId: order, driverId: driver || null, scheduledLocal: when, cost, note });
+          const res = await scheduleDelivery({ orderId: order, driverId: driver || null, scheduledLocal: when, cost, note, vehicleId: vehicle || null, installRequired: install, installerId: install ? installer || null : null });
           if (res.error) setError(res.error);
           else {
             setDone(true);
@@ -63,6 +68,26 @@ export function ScheduleForm({
         ))}
       </select>
       <MoneyInput value={cost} onChange={setCost} placeholder="Yetkazish xarajati" />
+      {vehicles.length > 0 && (
+        <select className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} aria-label="Transport">
+          <option value="">Transport tanlanmagan</option>
+          {vehicles.map((v) => (
+            <option key={v.id} value={v.id}>{v.name}</option>
+          ))}
+        </select>
+      )}
+      <label className="col-span-full flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={install} onChange={(e) => setInstall(e.target.checked)} />
+        Yig&apos;ib, o&apos;rnatib berish kerak
+      </label>
+      {install && (
+        <select className="input col-span-full" value={installer} onChange={(e) => setInstaller(e.target.value)} aria-label="O'rnatuvchi">
+          <option value="">O&apos;rnatuvchi (brigada boshlig&apos;i) tanlanmagan</option>
+          {drivers.map((d) => (
+            <option key={d.id} value={d.id}>{d.full_name}</option>
+          ))}
+        </select>
+      )}
       <input className="input col-span-full" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Izoh: qavat, lift, yig'ib berish kerakmi..." />
       {error && <p className="col-span-full text-sm text-red-600">{error}</p>}
       {done && !error && <p className="col-span-full text-sm text-emerald-700">Rejalashtirildi</p>}

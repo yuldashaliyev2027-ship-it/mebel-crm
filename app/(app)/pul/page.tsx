@@ -8,40 +8,65 @@ import { formatDateTime, KIND_LABEL, METHOD_LABEL, tashkentToday, type PaymentKi
 import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { isIsoDate, periodBounds } from "@/lib/period";
 import { ExpenseForm } from "./ExpenseForm";
+import { AccountsSection, BudgetSection, CashFlowSection, PayablesSection, PnlSection } from "./sections";
 
-type Search = { tab?: string; dan?: string; gacha?: string; test?: string; sahifa?: string };
+type Search = { tab?: string; dan?: string; gacha?: string; oy?: string; test?: string; sahifa?: string };
 const PAGE_SIZE = 100;
 type CashTotalsRpc = {
   count: number; received: number; refunds: number; out: number; net: number;
   by_method: Record<string, { in: number; out: number }>;
 };
+const isDate = (s?: string): s is string => isIsoDate(s);
+const FIN_TABS = ["hisoblar", "cashflow", "pnl", "budjet", "zavodlar"];
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { member } = await requirePerm("money.view");
+  const { member, company } = await requirePerm("money.view");
   const companyId = member.company_id;
   const sp = await searchParams;
   const canCost = can(member, "costs.view");
-  const tab = sp.tab === "qarzdorlar" || (sp.tab === "zavodlar" && canCost) ? sp.tab : "kassa";
+  const canEdit = can(member, "money.edit");
+  const tab = sp.tab === "qarzdorlar" || (canCost && FIN_TABS.includes(sp.tab ?? "")) ? sp.tab! : "kassa";
   const supabase = await createClient();
 
   const tabs = [
     { key: "kassa", label: "Kassa" },
-    { key: "qarzdorlar", label: "Qarzdorlar" },
-    ...(canCost ? [{ key: "zavodlar", label: "Zavodlarga qarz" }] : []),
+    ...(canCost ? [{ key: "hisoblar", label: "Hisoblar" }] : []),
+    { key: "qarzdorlar", label: "Debitorlar" },
+    ...(canCost
+      ? [
+          { key: "zavodlar", label: "Kreditorlar" },
+          { key: "cashflow", label: "Cash Flow" },
+          { key: "pnl", label: "Foyda va zarar" },
+          { key: "budjet", label: "Budjet" },
+        ]
+      : []),
   ];
+
+  const today = tashkentToday();
+  const from = isDate(sp.dan) ? sp.dan! : tab === "cashflow" ? `${today.slice(0, 5)}01-01` : `${today.slice(0, 8)}01`;
+  const to = isDate(sp.gacha) ? sp.gacha! : today;
+  const month = /^\d{4}-\d{2}$/.test(sp.oy ?? "") ? `${sp.oy}-01` : `${today.slice(0, 8)}01`;
 
   // Bo'limlar oddiy async funksiya sifatida chaqiriladi (komponent emas) — bitta so'rovda bitta marta
   const content =
     tab === "kassa"
-      ? await Cashbook({ sp, canCost, canEdit: can(member, "money.edit") })
+      ? await Cashbook({ sp, canCost, canEdit })
       : tab === "qarzdorlar"
         ? await Debtors()
-        : await FactoryDebts();
+        : tab === "hisoblar"
+          ? await AccountsSection({ supabase, companyId: company.id, canEdit })
+          : tab === "cashflow"
+            ? await CashFlowSection({ supabase, companyId: company.id, from, to })
+            : tab === "pnl"
+              ? await PnlSection({ supabase, companyId: company.id, from, to })
+              : tab === "budjet"
+                ? await BudgetSection({ supabase, companyId: company.id, month, canEdit })
+                : await PayablesSection({ supabase, companyId: company.id });
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Pul</h1>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -69,7 +94,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       supabase.rpc("cash_totals", { p_company: companyId, p_from: from, p_to: to, p_test: showTest }),
       supabase
         .from("payments")
-        .select("id, order_id, direction, kind, amount, method, paid_at, note, author:members!created_by(full_name), order:orders(number)", { count: "exact" })
+        .select("id, order_id, direction, kind, amount, method, paid_at, note, author:members!created_by(full_name), order:orders(number), account:money_accounts(name), category:expense_categories(name)", { count: "exact" })
         .is("voided_at", null)
         .eq("is_test", showTest)
         .gte("paid_at", fromIso)
@@ -79,6 +104,14 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
         .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     ]);
 
+    const [{ data: cats }, { data: accs }] = canCost
+      ? await Promise.all([
+          supabase.from("expense_categories").select("id, name").eq("is_active", true).order("sort").order("name"),
+          supabase.from("money_accounts").select("id, name, kind").eq("is_active", true).order("sort"),
+        ])
+      : [{ data: [] }, { data: [] }];
+    const categories = (cats ?? []) as { id: string; name: string }[];
+    const accounts = (accs ?? []) as { id: string; name: string; kind: string }[];
     const sign = (r: { direction: string; kind: string }) => (r.direction === "out" || r.kind === "refund" ? -1 : 1);
     const t = (totals ?? null) as CashTotalsRpc | null;
     const inTotal = t ? t.received - t.refunds : 0;
@@ -107,6 +140,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
               <span>🧪 TEST to&apos;lovlar</span>
             </label>
             <button className="btn-ghost">Ko&apos;rsatish</button>
+            <a href={`/pul/eksport?tur=kassa&dan=${from}&gacha=${to}`} className="btn-ghost">CSV</a>
           </form>
 
           {showTest && (
@@ -162,9 +196,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                         {order && (
                           <> · <Link href={`/buyurtmalar/${r.order_id}`} className="text-brand-600 hover:underline">{order.number}</Link></>
                         )}
+                        {one<{ name: string }>(r.category) && <span className="ml-1 rounded bg-slate-100 px-1 text-xs">{one<{ name: string }>(r.category)!.name}</span>}
                         {r.note && <div className="text-xs text-slate-500">{r.note}</div>}
                       </td>
-                      <td className="px-4 py-2 text-slate-500">{METHOD_LABEL[r.method as PaymentMethod]}</td>
+                      <td className="px-4 py-2 text-slate-500">{one<{ name: string }>(r.account)?.name ?? METHOD_LABEL[r.method as PaymentMethod]}</td>
                       <td className="px-4 py-2 text-slate-500">{one<{ full_name: string }>(r.author)?.full_name}</td>
                       <td className={`px-4 py-2 text-right font-medium ${sign(r) > 0 ? "text-emerald-700" : "text-rose-700"}`}>
                         {sign(r) > 0 ? "+" : "−"}{formatSum(r.amount)}
@@ -188,7 +223,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           <aside className="card h-fit space-y-2">
             <h2 className="font-semibold">Xarajat qo&apos;shish</h2>
             <p className="text-xs text-slate-500">Buyurtmaga bog&apos;liq to&apos;lovlar buyurtma kartasidan kiritiladi.</p>
-            <ExpenseForm />
+            <ExpenseForm categories={categories} accounts={accounts} />
           </aside>
         )}
       </div>
@@ -247,61 +282,6 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           {!rows?.length && <p className="p-4 text-sm text-slate-500">Qarzdor yo&apos;q.</p>}
         </div>
         <p className="text-xs text-slate-500">Qizil qatorlar — mebel topshirilgan, lekin pul to&apos;liq olinmagan.</p>
-      </div>
-    );
-  }
-
-  async function FactoryDebts() {
-    const { data: rows } = await supabase
-      .from("order_finance")
-      .select("order_id, number, status, cost_total, paid_to_factory, factory_debt")
-      .not("status", "in", "(draft,cancelled)");
-    const { data: orders } = await supabase.from("orders").select("id, factory:factories(id, name)").not("factory_id", "is", null);
-    type Group = { name: string; debt: number; orders: { id: string; number: string; debt: number }[] };
-    const factoryOf = new Map<string, { id: string; name: string } | null>(
-      (orders ?? []).map((o) => [o.id as string, one<{ id: string; name: string }>(o.factory)]),
-    );
-
-    const groups = new Map<string, Group>();
-    let missing = 0;
-    rows?.forEach((r) => {
-      if (r.cost_total == null) {
-        if (factoryOf.get(r.order_id)) missing++;
-        return;
-      }
-      const f = factoryOf.get(r.order_id);
-      if (!f || r.factory_debt <= 0) return;
-      const g: Group = groups.get(f.id) ?? { name: f.name, debt: 0, orders: [] };
-      g.debt += r.factory_debt;
-      g.orders.push({ id: r.order_id, number: r.number, debt: r.factory_debt });
-      groups.set(f.id, g);
-    });
-    const list = [...groups.values()].sort((a, b) => b.debt - a.debt);
-
-    return (
-      <div className="space-y-3">
-        {missing > 0 && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {missing} ta buyurtmada zavod narxi kiritilmagan — ular hisobga kirmadi.
-          </p>
-        )}
-        {list.map((g) => (
-          <section key={g.name} className="card space-y-2">
-            <div className="flex justify-between">
-              <h2 className="font-semibold">{g.name}</h2>
-              <span className="font-bold text-rose-700">{formatSum(g.debt)}</span>
-            </div>
-            <ul className="space-y-1 text-sm">
-              {g.orders.map((o) => (
-                <li key={o.id} className="flex justify-between">
-                  <Link href={`/buyurtmalar/${o.id}`} className="text-brand-600 hover:underline">{o.number}</Link>
-                  <span>{formatSum(o.debt)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        {!list.length && <div className="card text-sm text-slate-500">Zavodlarga qarz yo&apos;q.</div>}
       </div>
     );
   }

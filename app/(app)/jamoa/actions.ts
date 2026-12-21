@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePerm } from "@/lib/session";
 import { PERMISSIONS, type Role } from "@/lib/permissions";
 
-const ROLES: Exclude<Role, "owner">[] = ["sales", "coordinator", "cashier", "driver"];
+const ROLES: Exclude<Role, "owner">[] = ["director", "sales", "marketing", "coordinator", "cashier", "warehouse", "driver"];
 const KNOWN = new Set<string>(PERMISSIONS.map((p) => p.key));
 
 /** O'qish oson, adashtiradigan belgilarsiz (0/O, 1/l yo'q) vaqtinchalik parol. */

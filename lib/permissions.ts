@@ -1,7 +1,7 @@
 // Ruxsatlar va lavozim shablonlari.
 // Kalitlar SQL'dagi `permissions` jadvali bilan bir xil bo'lishi SHART.
 
-export type Role = "owner" | "sales" | "coordinator" | "cashier" | "driver";
+export type Role = "owner" | "director" | "sales" | "marketing" | "coordinator" | "cashier" | "warehouse" | "driver";
 
 export const PERMISSIONS = [
   { key: "leads.view_all", label: "Barcha lidlarni ko'rish", group: "Lidlar" },
@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   { key: "money.edit", label: "To'lov kiritish", group: "Pul" },
   { key: "factories.view", label: "Zavodlarni ko'rish", group: "Zavodlar" },
   { key: "factories.edit", label: "Zavod va mahsulotlarni tahrirlash", group: "Zavodlar" },
+  { key: "stock.edit", label: "Omborda kirim, chiqim, rezerv va inventarizatsiya", group: "Zavodlar" },
   { key: "deliveries.view_all", label: "Barcha yetkazishlarni ko'rish", group: "Yetkazish" },
   { key: "deliveries.edit", label: "Yetkazishni rejalash", group: "Yetkazish" },
   { key: "team.manage", label: "Xodimlar va ruxsatlarni boshqarish", group: "Jamoa" },
@@ -28,15 +29,33 @@ export const SENSITIVE: Permission[] = ["costs.view", "team.manage", "log.view",
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: "Egasi",
+  director: "Direktor",
   sales: "Sotuv menejeri",
+  marketing: "Marketing rahbari",
   coordinator: "Buyurtma koordinatori",
   cashier: "Kassir / hisobchi",
+  warehouse: "Omborchi",
   driver: "Haydovchi",
 };
 
 /** Lavozim tanlanganda taklif qilinadigan ruxsatlar. Egasi tasdiqlaydi yoki o'zgartiradi. */
 export const ROLE_PRESETS: Record<Exclude<Role, "owner">, Permission[]> = {
+  // Direktor: kundalik boshqaruv; jamoa va jurnal — faqat egasi qaror qiladi
+  director: [
+    "leads.view_all",
+    "leads.edit",
+    "orders.view_all",
+    "orders.edit",
+    "production.edit",
+    "money.view",
+    "factories.view",
+    "deliveries.view_all",
+    "deliveries.edit",
+    "reports.view",
+  ],
   sales: ["leads.edit", "orders.edit", "money.view", "money.edit"],
+  // Marketing: lidlar va voronka hisoboti; pul va tannarx yo'q
+  marketing: ["leads.view_all", "reports.view"],
   coordinator: [
     "orders.view_all",
     "production.edit",
@@ -45,6 +64,7 @@ export const ROLE_PRESETS: Record<Exclude<Role, "owner">, Permission[]> = {
     "deliveries.edit",
   ],
   cashier: ["orders.view_all", "money.view", "money.edit"],
+  warehouse: ["stock.edit", "factories.view", "orders.view_all"],
   driver: [],
 };
 

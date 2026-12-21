@@ -38,6 +38,9 @@ export const ORDER_PAYMENT_OPTIONS: PaymentOption[] = [
   { key: "out-delivery", label: "Yetkazish xarajati", direction: "out", kind: "delivery", needsCost: true },
 ];
 
+export type AccountKind = "cash" | "card" | "bank";
+export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = { cash: "Kassa (naqd)", card: "Karta", bank: "Bank hisob" };
+
 /** Toshkent bo'yicha bugungi sana "YYYY-MM-DD" */
 export function tashkentToday(offsetDays = 0): string {
   return new Date(Date.now() + 5 * 3_600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
