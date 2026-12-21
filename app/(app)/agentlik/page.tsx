@@ -90,7 +90,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
           </div>
         ))}
       </div>
-      <p className="-mt-3 mb-5 text-xs text-stone-500">Manba: CRM ({monthStart} — {today}, test yozuvlarsiz). Kassa sof = kirim {som(metrics?.cashIn)} − chiqim {som(metrics?.cashOut)} (qaytarishlar kirimdan ayirilgan) — /pul va hisobot bilan bir xil formula. Reklama ko'rsatkichlari Meta/Google Ads ulanmaguncha hisoblanmaydi — soxta raqam ko'rsatilmaydi.</p>
+      <p className="-mt-3 mb-5 text-xs text-stone-500">Manba: CRM ({monthStart} — {today}, test yozuvlarsiz). Kassa sof = kirim {som(metrics?.cashIn)} − chiqim {som(metrics?.cashOut)} (qaytarishlar kirimdan ayirilgan) — /pul va hisobot bilan bir xil formula. Reklama ko&apos;rsatkichlari Meta/Google Ads ulanmaguncha hisoblanmaydi — soxta raqam ko&apos;rsatilmaydi.</p>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Yangi topshiriq */}
@@ -121,8 +121,8 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
 
         {/* Tasdiqlar */}
         <div className={card}>
-          <h2 className="mb-3 text-lg font-semibold text-emerald-900">🔐 Boss tasdig'i kutilmoqda</h2>
-          {(approvals.data ?? []).length === 0 && (actions.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hozircha yo'q.</p>}
+          <h2 className="mb-3 text-lg font-semibold text-emerald-900">🔐 Boss tasdig&apos;i kutilmoqda</h2>
+          {(approvals.data ?? []).length === 0 && (actions.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hozircha yo&apos;q.</p>}
           <ul className="space-y-2">
             {(approvals.data ?? []).map((a) => (
               <li key={a.id}>
@@ -187,8 +187,8 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <div className={card}>
-          <h2 className="mb-3 text-lg font-semibold text-emerald-900">So'nggi hisobotlar</h2>
-          {(reports.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hali hisobot yo'q. Avtomatik: 09:00 ertalabki, 18:00 kunlik, yakshanba haftalik, oyning 1–3 kuni oylik.</p>}
+          <h2 className="mb-3 text-lg font-semibold text-emerald-900">So&apos;nggi hisobotlar</h2>
+          {(reports.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hali hisobot yo&apos;q. Avtomatik: 09:00 ertalabki, 18:00 kunlik, yakshanba haftalik, oyning 1–3 kuni oylik.</p>}
           <ul className="space-y-1 text-sm">
             {(reports.data ?? []).map((r) => (
               <li key={r.id}><Link className="text-emerald-800 hover:underline" href={`/agentlik/hisobotlar?id=${r.id}`}>{r.kind} · {r.period_start}{r.period_end !== r.period_start ? ` — ${r.period_end}` : ""}</Link> <span className="text-xs text-stone-400">{fmtDate(r.created_at)}</span></li>

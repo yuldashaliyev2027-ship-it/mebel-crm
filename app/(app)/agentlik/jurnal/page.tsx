@@ -23,7 +23,7 @@ export default async function AgencyLog() {
       <div className="grid gap-5 lg:grid-cols-2">
         <div className={card}>
           <h2 className="mb-3 font-semibold text-rose-800">Xatolar ({errs.data?.length ?? 0})</h2>
-          {(errs.data ?? []).length === 0 && <p className="text-sm text-stone-500">Xato yo'q.</p>}
+          {(errs.data ?? []).length === 0 && <p className="text-sm text-stone-500">Xato yo&apos;q.</p>}
           <ul className="space-y-2 text-xs">
             {(errs.data ?? []).map((e) => (
               <li key={e.id} className="rounded-lg bg-rose-50 p-2">

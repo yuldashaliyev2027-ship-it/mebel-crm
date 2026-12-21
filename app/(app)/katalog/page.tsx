@@ -75,6 +75,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         {canEdit && (
           <div className="flex gap-2">
             <Link href="/katalog/ombor" className="btn-ghost">Omborlar</Link>
+            {/* CSV fayl — route handler, sahifa emas */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/katalog/eksport" className="btn-ghost">CSV eksport</a>
           </div>
         )}
