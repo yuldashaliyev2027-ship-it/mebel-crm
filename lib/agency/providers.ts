@@ -21,6 +21,10 @@ export type ProviderState =
   | "BLOCKED_ENVIRONMENT"
   | "MOCK_ONLY";
 
+// Faqat TEST topshiriqlarida (input.mock_simulate): ishchi va CEO QC xatti-harakatini sinash uchun
+export const MOCK_SIMULATIONS = ["slow", "timeout", "unavailable", "internal_800k", "unverified_price"] as const;
+export type MockSimulation = (typeof MOCK_SIMULATIONS)[number];
+
 export type CompletionRequest = {
   system: string;
   user: string;
@@ -28,7 +32,7 @@ export type CompletionRequest = {
   signal: AbortSignal;
   timeoutMs: number;
   /** faqat mock: xatolik simulyatsiyasi */
-  simulate?: "slow" | "timeout" | "unavailable";
+  simulate?: MockSimulation;
 };
 export type CompletionResult = { output: Record<string, unknown>; usd: number; model: string; provider: ProviderId; synthetic: boolean };
 
@@ -129,6 +133,10 @@ export async function mockComplete(req: CompletionRequest): Promise<CompletionRe
   });
   const task = (req.user.match(/Topshiriq: (.*)/)?.[1] ?? "").slice(0, 120);
   const items = (MOCK_DELIVERABLES[req.agentCode] ?? (() => [`${req.agentCode}: sintetik natija`]))(task);
+  // Ichki ko'rsatkich (reklama narxi emas) — CEO QC bloklamasligi kerak
+  if (req.simulate === "internal_800k") items.unshift("Ichki ko'rsatkich: o'tgan hafta divan buyurtmalari jami 800 000 so'm (CRM, ichki hisob)");
+  // Tasdiqlanmagan reklama narxi — CEO QC bloklashi kerak
+  if (req.simulate === "unverified_price") items.unshift("Aksiya! Divan \"Milano\" endi atigi 3 900 000 so'm — shoshiling!");
   return {
     output: {
       summary: `🧪 SINTETIK (mock) natija — ${req.agentCode}: ${task}`.slice(0, 300),

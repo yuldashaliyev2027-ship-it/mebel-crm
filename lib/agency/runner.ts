@@ -4,7 +4,7 @@ import { AGENT_BY_CODE, type AgentCode } from "./agents.ts";
 import { plan, review, type CommandKind } from "./ceo.ts";
 import { buildReport, fmtKpi, rowFromSheet, type KpiResult } from "./kpi.ts";
 import { idempotencyKey, tashkentDate } from "./ids.ts";
-import { chooseProvider, complete, ProviderError, remainingBudget, type ProviderId } from "./providers.ts";
+import { chooseProvider, complete, MOCK_SIMULATIONS, ProviderError, remainingBudget, type MockSimulation, type ProviderId } from "./providers.ts";
 import { readRange, sheetsStatus } from "./sheets.ts";
 import { assertPaidAllowed, GuardError } from "./guard.ts";
 import { deploymentGuard } from "../deploy-guard.ts";
@@ -349,7 +349,7 @@ async function runOne(admin: Admin, t: AiTask, ctx: { deadlineAt: number; llmTim
       const r = await complete(provider, choice.status.model, {
         system: pkg.system, user: pkg.user, agentCode: t.agent_code, signal: new AbortController().signal,
         timeoutMs: Math.min(ctx.llmTimeout, budget),
-        simulate: t.is_test ? (t.input.mock_simulate as "slow" | "timeout" | "unavailable" | undefined) : undefined,
+        simulate: t.is_test && MOCK_SIMULATIONS.includes(t.input.mock_simulate as MockSimulation) ? (t.input.mock_simulate as MockSimulation) : undefined,
       });
       await admin.rpc("_ai_log", { p_company: t.company_id, p_task: t.id, p_actor: `agent:${t.agent_code}`, p_action: "llm.call",
         p_details: { usd: r.usd, model: r.model, provider: r.provider, synthetic: r.synthetic } });

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:agency": "node --experimental-strip-types --no-warnings --test tests/agency/*.test.ts"
+    "test:agency": "node --experimental-strip-types --no-warnings --test tests/agency/*.test.ts",
+    "test:integration": "node --conditions=react-server --experimental-strip-types --no-warnings --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
