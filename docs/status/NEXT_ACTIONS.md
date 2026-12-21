@@ -1,13 +1,11 @@
 # Keyingi aniq harakatlar
 
-**Boss qarori kerak:**
-1. Prod to'liq zaxira usuli: (a) Supabase DB paroli bilan `pg_dump` → shifrlangan arxiv Boss Google Drive'iga; yoki (b) Supabase Pro (pullik, kunlik backup).
-2. Prod migratsiyalar 0023–0026, 0042–0044 (DEPLOYMENT_GUIDE.md).
-3. `claude/ibrat-os-integration`ni PR qilib `main`ga merge qilish.
-4. Jonli preview uchun alohida bepul Supabase loyiha (boshqa hisobda) yoki statik demo bilan qolish.
-5. AI provayder va oylik limit (masalan $5–10).
+**Boss tasdig'i kerak:**
+1. GitHub secrets `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` qo'shish → prod shifrlangan zaxira (BACKUP_GUIDE.md).
+2. Jonli preview bazasi: bepul Supabase limiti to'la (mebel-crm + zayd-market). Variantlar: zayd-market'ni vaqtincha pauza qilish, boshqa Supabase hisobi, yoki Pro (pullik).
+3. Prod migratsiyalar 0023–0026, 0042–0046 (DEPLOYMENT_GUIDE.md), zaxiradan keyin.
+4. TEST bog'lanish tuzatish skriptini prod'da ishga tushirish.
+5. `claude/ibrat-os-integration` → `main` merge va production deploy.
+6. AI provayder kaliti va $5/oy limitni tasdiqlash.
 
-**Texnik (ruxsatsiz qilsa bo'ladi):**
-- Real ilovaga: Telegram /profit /debts /approve /reject buyruqlari, integratsiyalar markazi sahifasi, dashboard davr filtrlari (demoda tayyor, real ilovaga ko'chirish).
-- 6 ta lint ogohlantirishini tozalash.
-- Vercel holati: `gh api repos/yuldashaliyev2027-ship-it/mebel-crm/commits/<sha>/status`.
+**Texnik:** kod qismida ochiq ish yo'q; barcha testlar PASS (TEST_RESULTS.md).

@@ -1,13 +1,14 @@
 # Integratsiyalar holati (real ilova)
 
+Sahifa: `/agentlik/integratsiyalar` — faqat env nomlarini o'qiydi, qiymatlarni ko'rsatmaydi.
+
 | Xizmat | Holat | Izoh |
 |---|---|---|
-| Supabase | CONNECTED (prod) | Preview prod bazaga ulansa 503 (himoya) |
-| Vercel | CONNECTED | PR preview build qilinadi, lekin prod baza sababli sahifalar 503 |
-| Telegram Bot | Kod tayyor; real yuborish tekshirilmadi | TEST rejimda yuborilmaydi |
-| Google Sheets | Kod bor, kalit tekshirilmadi | |
+| Supabase | CONNECTED (prod) | Preview prod bazaga ulangani uchun 503 (himoya) |
+| Vercel | CONNECTED | Preview build READY |
+| Telegram Bot | Kod tayyor (/profit /finance /sales /leads /debts /orders /marketing /approve /reject) | Real yuborish tekshirilmadi; preview'da tashqi amallar bloklangan |
+| Google Sheets / Drive | Kod bor, kalit tekshirilmadi | |
+| AI (Anthropic / OpenAI / Gemini / OpenRouter) | NOT CONFIGURED | Bitta adapter tayyor, fetch-mock bilan sinalgan; `AI_LLM_ENABLED=false`, taklif $5/oy |
 | Meta Ads / Google Ads | DISABLED | pullik, tasdiqsiz yoqilmaydi |
-| OpenAI / Anthropic / Gemini / OpenRouter | NOT CONFIGURED | pullik AI; kalit va oylik limit kerak |
-| GA4, Search Console, Calendar, Drive, Canva | NOT CONFIGURED | |
-
-Demo'da hammasi MOCK ONLY / NOT CONFIGURED / DISABLED deb ko'rsatiladi; hech biri tashqi so'rov yubormaydi.
+| Kontent nashri (Instagram/Telegram/...) | DISABLED | Kontent faqat READY bosqichigacha; tashqi nashr yo'q |
+| GA4, Search Console, Canva | NOT CONFIGURED | |
