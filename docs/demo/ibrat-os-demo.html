@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ibrat Business OS demo</title>
+<meta name="claude:search" content="Interaktiv DEMO: mebel do'koni uchun CRM, kassa, moliya va AI marketing agentligi bitta sahifada. Lid, mijoz, buyurtma, avans, xarajat qo'shiladi va boshqaruv paneli darhol yangilanadi; 7 ta AI agent sinov rejimida kampaniya tayyorlaydi, Boss tasdiqlaydi yoki rad etadi. Ma'lumotlar faqat brauzerda saqlanadi, haqiqiy bazaga ulanmagan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff,#2a201c);--ink:light-dark(#1a1817,#f6ece8);--mute:light-dark(#6b5f5a,#b9a9a2);
+--line:light-dark(#f0c9bf,#3d2f29);--teal:light-dark(#0d7680,#4fb3bc);--claret:light-dark(#990f3d,#ff7aa0);--soft:light-dark(#fff4f0,#241b18);
+--ok:light-dark(#0b6b3a,#5fd08f);--warn:light-dark(#8a5a00,#ffc857);--bad:light-dark(#b00020,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code,pre{font-size:13px}pre{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--line)}
+a{color:var(--teal)}h1{font-size:clamp(26px,5vw,38px);line-height:1.05;font-weight:800;margin:4px 0 12px}h2{font-size:20px;margin:18px 0 8px}h3{font-size:16px;margin:10px 0 6px}
+.banner{position:sticky;top:0;z-index:30;background:var(--claret);color:#fff;font-size:13px;font-weight:600;padding:6px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{background:#fff;color:#990f3d;padding:1px 8px;border-radius:4px}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--card);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:32px;height:calc(100vh - 32px);overflow:auto}
+nav.side .brand{font-weight:800;font-size:18px;padding:4px 10px 12px}
+nav.side a{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px}
+nav.side a.on{background:var(--teal);color:#fff}nav.side .grp{font-size:12px;color:var(--mute);padding:12px 10px 4px}
+main{padding:16px clamp(12px,3vw,28px) 100px;max-width:1240px;width:100%}
+.bottom{display:none}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{display:none}
+.bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bottom a,.bottom button{all:unset;text-align:center;font-size:12px;padding:8px 2px;min-height:44px;color:var(--ink);cursor:pointer}
+.bottom .on{color:var(--teal);font-weight:700}.bottom svg{display:block;margin:0 auto 2px;width:22px;height:22px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:22px;font-weight:800;line-height:1.2;word-break:normal;overflow-wrap:anywhere}.kpi .n{font-size:12px;color:var(--mute)}
+.kpi.main{background:var(--teal);color:#fff;border-color:transparent}.kpi.main .l,.kpi.main .n{color:#e6f5f6}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+button.ghost,.chip{background:transparent;color:var(--ink);border-color:var(--line)}
+.chip{border-radius:999px;padding:6px 12px;min-height:38px}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.red{background:var(--claret);border-color:var(--claret)}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);min-height:44px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}label>input,label>select,label>textarea{margin-top:3px;color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:6px 0 10px}.chk input{flex:0 0 22px;width:22px;min-height:22px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 150px}.row>button{flex:0 0 auto}
+.fgrid{display:grid;gap:0 10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}.t-mute{color:var(--mute)}.t-teal{color:var(--teal)}.t-cl{color:var(--claret)}
+.test{background:var(--claret);color:#fff;border-color:var(--claret)}
+.empty{padding:24px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.bars .b{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bars .t{height:14px;border-radius:4px;background:var(--teal)}.bars .t.neg{background:var(--claret)}
+.note{font-size:13px;color:var(--mute)}
+.agent{display:block;text-decoration:none;color:var(--ink)}.agent:hover{border-color:var(--teal)}
+.steps{display:flex;gap:4px;flex-wrap:wrap}.steps span{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--soft);border:1px solid var(--line);color:var(--mute)}.steps span.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:50;display:grid;gap:6px;width:min(92vw,420px)}
+#toast div{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 4px 18px #0003}
+#toast div.err{background:var(--claret);color:#fff}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:min(92vw,460px)}dialog::backdrop{background:#0006}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px}
+.chat{display:grid;gap:8px;max-height:420px;overflow:auto;padding:6px}.chat .me{justify-self:end;background:var(--teal);color:#fff}.chat div{background:var(--soft);border:1px solid var(--line);padding:8px 10px;border-radius:10px;white-space:pre-wrap;max-width:92%;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td.num{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="banner" data-demo-banner><b>DEMO</b><span>Ma'lumotlar faqat shu brauzerda saqlanadi. Haqiqiy bazaga, AI provayderga va Telegramga ulanmagan.</span></div>
+<div class="shell">
+<nav class="side" id="side"></nav>
+<main id="main"><p>Yuklanmoqda…</p></main>
+</div>
+<nav class="bottom" id="bottom"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog" id="dlgf"><p id="dlgt"></p><div id="dlgx"></div><div class="row" style="justify-content:flex-end"><button value="no" class="ghost" type="submit">Bekor qilish</button><button value="yes" id="dlgok" type="submit">Tasdiqlash</button></div></form></dialog>
+<script>
+{
+/* ============ Asosiy yordamchilar ============ */
+const KEY = "ibratos-demo-v1";
+const TZ = 5 * 3600e3, DAY = 864e5;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const nf = new Intl.NumberFormat("ru-RU");
+const som = (n) => nf.format(Math.round(n || 0)) + " so'm";
+const tkDate = (ms) => new Date(ms + TZ).toISOString().slice(0, 10); // Asia/Tashkent sanasi (UTC+5, DST yo'q)
+const tkTime = (ms) => new Date(ms + TZ).toISOString().slice(11, 16);
+const dayStart = (ymd) => Date.parse(ymd + "T00:00:00Z") - TZ;
+const fmtDT = (ms) => tkDate(ms).split("-").reverse().join(".") + " " + tkTime(ms);
+const fmtD = (ms) => tkDate(ms).split("-").reverse().join(".");
+const uid = (p) => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const nonce = () => "n" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+const NC = {}; const nc = (k) => (NC[k] ||= nonce()); // forma nonce: muvaffaqiyatgacha o'zgarmaydi
+
+/* ============ Agentlar (mebel-crm lib/agency/agents.ts dagi runtime promptlar asosida) ============ */
+const COMMON = `UMUMIY QOIDALAR (Ibrat Mebel, barcha agentlar):
+- Ish tili: o'zbek. Rahbar: Boss.
+- Halollik, ishonch, mijozga hurmat, islomiy qadriyatlar. Yolg'on reklama, soxta chegirma, soxta sharh, asossiz kafolat taqiqlangan.
+- Mavjud bo'lmagan ma'lumotni (narx, qoldiq, statistika, kafolat) o'ylab topma.
+- Boss tasdig'isiz: nashr qilma, reklama yoqma, pul sarflama, narx o'zgartirma, mijozga yozma.
+- Taxminni fakt sifatida ko'rsatma. Rejalashtirilgan, simulyatsiya va bajarilgan ishni ajrat.`;
+const AGENTS = [
+  { code: "CEO", id: "IBRAT-CEO-001", name: "CEO AI", exec: "rule", approval: false, short: "Strategiya, taqsimlash, sifat nazorati, Bossga hisobot",
+    resp: ["Topshiriqni tahlil qilish", "Agentlarga taqsimlash", "Sifat nazorati", "KPI monitoring", "Bossga hisobot"],
+    prompt: "Sen IBRAT CEO AI. Boss topshirig'ini tahlil qilasan, biznes maqsadini aniqlaysan, kichik topshiriqlarga bo'lasan, mas'ul agentni tanlaysan, natijani sifat mezonlari bo'yicha tekshirasan va Bossga hisobot berasan. Muhim qarorlarda kamida ikki variant ber.\n" + COMMON },
+  { code: "CONTENT", id: "IBRAT-CONTENT-002", name: "Content Marketing AI", exec: "llm", approval: false, short: "Auditoriya, kontent strategiyasi, voronka, brif",
+    resp: ["Kontent strategiyasi", "Auditoriya tahlili", "Kontent-reja", "Sotuv voronkasi", "Kontent brifi"],
+    prompt: "Sen IBRAT Content Marketing AI. Auditoriya, raqobatchilar, kontent strategiyasi, kontent-reja va sotuv voronkasi bo'yicha ishlaysan. Har bir brifda: bitta auditoriya, bitta asosiy xabar, bitta o'lchanadigan chaqiriq (CTA), kanal va o'lchov.\n" + COMMON },
+  { code: "COPY", id: "IBRAT-COPY-003", name: "Copywriter AI", exec: "llm", approval: true, short: "Postlar, reklama matnlari, hook, CTA, ssenariy",
+    resp: ["Postlar", "Reklama matnlari", "Sotuvchi matnlar", "Hook va CTA", "Video ssenariylari"],
+    prompt: "Sen IBRAT Copywriter AI. Tasdiqlangan brif asosida reklama matni, hook, CTA, Reels/Story ssenariysi yozasan. Har matndan kamida 2 variant (A/B) ber. Narx, chegirma, muddat, kafolat faqat brifda tasdiqlangan bo'lsa.\n" + COMMON },
+  { code: "SMM", id: "IBRAT-SMM-004", name: "SMM Manager AI", exec: "llm", approval: false, short: "Kontent kalendari, Reels, Stories, dizayn brifi",
+    resp: ["Kontent kalendari", "Reels", "Stories", "SMM strategiyasi", "Dizayn topshiriqlari", "Nashrga tayyorlash"],
+    prompt: "Sen IBRAT SMM Manager AI. Matnni kanallarga moslaysan: format (9:16, 1:1), kadrlar rejasi, dizayn brifi, nashr vaqti taklifi. \"Maket tayyor\" nashr ruxsati emas.\n" + COMMON },
+  { code: "SEO", id: "IBRAT-SEO-005", name: "SEO Specialist AI", exec: "llm", approval: false, short: "Semantik yadro, Local SEO, Google Maps",
+    resp: ["Semantik yadro", "Local SEO", "Google Maps tavsiyalari", "Mahsulot SEO", "Sayt tavsiyalari"],
+    prompt: "Sen IBRAT SEO Specialist AI. Search Console ulanmagan bo'lsa natija \"tekshirilmagan gipoteza\" deb belgilanadi, qidiruv hajmi yoki pozitsiya da'vo qilinmaydi.\n" + COMMON },
+  { code: "TARGET", id: "IBRAT-TARGET-006", name: "Targetolog AI", exec: "llm", approval: true, short: "Meta/Google Ads rejasi, auditoriya, A/B, budjet taklifi",
+    resp: ["Reklama strategiyasi", "Meta Ads", "Google Ads", "Auditoriya", "Kreativlar", "Budjet takliflari", "A/B test"],
+    prompt: "Sen IBRAT Targetolog AI. Reklama rejasi, auditoriya, A/B test, budjet taklifi va to'xtatish mezonlarini tayyorlaysan. Reklama akkauntida hech narsa yoqmaysan. Har qanday sarf Boss tasdig'iga yuboriladi.\n" + COMMON },
+  { code: "ANALYST", id: "IBRAT-ANALYST-007", name: "Marketing Analyst AI", exec: "rule", approval: false, short: "CRM va marketing analitikasi, KPI, ROI, prognoz",
+    resp: ["CRM analitikasi", "Sotuvlar", "KPI", "ROI, ROAS, CAC, LTV", "Prognozlash"],
+    prompt: "Sen IBRAT ANALYST AI. KPI'lar dasturiy hisoblanadi; sen faqat izoh va tavsiya yozasan. Nolga bo'lishda N/A. Daromadni foyda deb ko'rsatma. Faktlar, gipotezalar va tavsiyalarni ajrat.\n" + COMMON },
+];
+const AG = Object.fromEntries(AGENTS.map((a) => [a.code, a]));
+
+/* ============ Boshlang'ich (sintetik) ma'lumot ============ */
+function seed(now = Date.now()) {
+  const S = { v: 1, products: [], leads: [], customers: [], orders: [], payments: [], tasks: [], contents: [], audit: [], idem: {}, seq: 1000,
+    agents: Object.fromEntries(AGENTS.map((a) => [a.code, { paused: false, errors: [] }])),
+    integ: {}, settings: { mode: "demo", test: false }, tg: [] };
+  const P = (name, cat, price, cost, stock) => S.products.push({ id: uid("p"), name, cat, price, cost, stock });
+  P("Divan \"Nafis\" 3 o'rinli", "Divan", 8900000, 6200000, 6);
+  P("Burchak divan \"Bahor\"", "Divan", 12500000, 8900000, 3);
+  P("Yotoqxona to'plami \"Samarqand\"", "Yotoqxona", 24000000, 17500000, 2);
+  P("Oshxona stoli \"Oila\" (6 kishilik)", "Oshxona", 4200000, 2900000, 8);
+  P("Shkaf-kupe \"Navbahor\"", "Shkaf", 7800000, 5400000, 4);
+  const names = ["Aziza R.", "Jasur T.", "Malika S.", "Bekzod N.", "Dilnoza K.", "Sardor A.", "Gulnora M.", "Otabek Y.", "Nodira X.", "Rustam B.", "Shahlo U.", "Ulug'bek E."];
+  const src = ["Instagram", "Telegram", "Tavsiya", "Do'kon", "Facebook"];
+  names.forEach((n, i) => S.leads.push({ id: uid("l"), name: n, phone: "+998 90 000 " + String(1001 + i).slice(-4), source: src[i % 5],
+    interest: S.products[i % 5].name, stage: i < 3 ? "won" : i < 9 ? (i % 2 ? "contacted" : "new") : "lost", is_test: false, customer_id: null, created: now - (i + 1) * 3 * 3600e3 }));
+  S.leads.slice(0, 3).forEach((l) => { const c = { id: uid("c"), name: l.name, phone: l.phone, is_test: false, created: l.created + 3600e3 }; S.customers.push(c); l.customer_id = c.id; });
+  const mk = (c, items, status, test, ago) => { const o = { id: uid("o"), no: ++S.seq, customer_id: c.id, items: items.map(([p, q]) => ({ product_id: p.id, name: p.name, qty: q, price: p.price, cost: p.cost })),
+    discount: 0, status, is_test: test, created: now - ago, delivered_at: status === "delivered" ? now - ago / 2 : null }; S.orders.push(o); return o; };
+  const [c1, c2, c3] = S.customers;
+  const o1 = mk(c1, [[S.products[0], 1]], "in_production", false, 5 * 3600e3);
+  mk(c2, [[S.products[3], 1]], "new", false, 4 * 3600e3);
+  mk(c3, [[S.products[4], 1]], "new", false, 3 * 3600e3);
+  // TEST zanjiri: TEST lid -> TEST mijoz -> TEST buyurtma
+  const tl = { id: uid("l"), name: "TEST mijoz", phone: "+998 99 999 0001", source: "Sinov", interest: S.products[0].name, stage: "won", is_test: true, customer_id: null, created: now - 6 * 3600e3 };
+  const tc = { id: uid("c"), name: "TEST mijoz", phone: tl.phone, is_test: true, created: now - 6 * 3600e3 }; S.leads.push(tl); S.customers.push(tc); tl.customer_id = tc.id;
+  const to = mk(tc, [[S.products[0], 7]], "new", true, 6 * 3600e3);
+  const pay = (o, type, amount, ago, extra = {}) => S.payments.push({ id: uid("y"), order_id: o ? o.id : null, type, amount, is_test: o ? o.is_test : !!extra.is_test,
+    category: extra.category || (type === "expense" ? "boshqa" : "sotuv"), note: extra.note || "", at: now - ago });
+  pay(o1, "advance", 1000000, 3 * 3600e3, { note: "Avans" });
+  pay(o1, "refund", 200000, 2 * 3600e3, { note: "Qisman qaytarish" });
+  pay(null, "expense", 100000, 1 * 3600e3, { category: "transport", note: "Yetkazib berish xarajati" });
+  pay(to, "advance", 400000, 5 * 3600e3, { note: "TEST avans" });
+  pay(to, "advance", 50000000, 4 * 3600e3, { note: "TEST avans (katta)" });
+  const I = (name, st, note) => (S.integ[name] = { status: st, note, last: null });
+  I("Supabase", "MOCK ONLY", "Demo brauzer xotirasida ishlaydi. Haqiqiy tizimda Supabase ishlatiladi.");
+  I("Vercel", "MOCK ONLY", "Demo statik sahifa. Preview prod bazadan ajratilmaguncha bloklangan.");
+  I("Telegram Bot", "DISABLED", "Haqiqiy xabar yuborish o'chirilgan. Buyruqlar simulyatorda.");
+  I("Google Sheets", "NOT CONFIGURED", "Hisobot eksporti uchun kalit kerak.");
+  I("Google Drive", "NOT CONFIGURED", "Agent yo'riqnomalari manbasi.");
+  I("Google Calendar", "NOT CONFIGURED", "Kontent kalendarini sinxronlash uchun.");
+  I("GA4", "NOT CONFIGURED", "Sayt analitikasi.");
+  I("Google Search Console", "NOT CONFIGURED", "SEO natijalarini tasdiqlash uchun.");
+  I("Meta Ads", "DISABLED", "Pullik. Boss tasdig'isiz faollashtirilmaydi.");
+  I("Google Ads", "DISABLED", "Pullik. Boss tasdig'isiz faollashtirilmaydi.");
+  I("OpenAI", "NOT CONFIGURED", "Pullik AI. Kalit va oylik limit kerak.");
+  I("Anthropic", "NOT CONFIGURED", "Pullik AI. Kalit va oylik limit kerak.");
+  I("Gemini", "NOT CONFIGURED", "Pullik AI. Kalit va oylik limit kerak.");
+  I("OpenRouter", "NOT CONFIGURED", "Pullik AI. Kalit va oylik limit kerak.");
+  I("Canva", "NOT CONFIGURED", "Dizayn briflarini yuborish uchun.");
+  S.audit.push({ at: now, actor: "Tizim", action: "Demo ma'lumotlari yaratildi", detail: "Sintetik ma'lumot. Haqiqiy mijozlar yo'q." });
+  return S;
+}
+
+let S;
+function load() { try { const r = localStorage.getItem(KEY); if (r) { const s = JSON.parse(r); if (s && s.v === 1) return s; } } catch (e) {} return seed(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const log = (actor, action, detail = "") => { S.audit.unshift({ at: Date.now(), actor, action, detail }); if (S.audit.length > 1500) S.audit.length = 1500; };
+
+/* ============ Moliyaviy hisob (yagona manba) ============ */
+const orderTotal = (o) => Math.max(0, o.items.reduce((s, i) => s + i.qty * i.price, 0) - (o.discount || 0));
+const orderCost = (o) => o.items.reduce((s, i) => s + i.qty * (i.cost || 0), 0);
+const orderPaid = (X, o) => X.payments.filter((p) => p.order_id === o.id && !p.voided).reduce((s, p) => s + (p.type === "refund" ? -p.amount : p.type === "expense" ? 0 : p.amount), 0);
+const orderDebt = (X, o) => (o.status === "cancelled" ? 0 : Math.max(0, orderTotal(o) - orderPaid(X, o)));
+
+function periodRange(per, from, to, now = Date.now()) {
+  const t0 = dayStart(tkDate(now));
+  const [y, m] = tkDate(now).split("-").map(Number);
+  const mStart = (yy, mm) => Date.UTC(yy, mm - 1, 1) - TZ;
+  switch (per) {
+    case "today": return [t0, t0 + DAY];
+    case "yesterday": return [t0 - DAY, t0];
+    case "d7": return [t0 - 6 * DAY, t0 + DAY];
+    case "d30": return [t0 - 29 * DAY, t0 + DAY];
+    case "month": return [mStart(y, m), mStart(y, m + 1)];
+    case "prev": return [mStart(y, m - 1), mStart(y, m)];
+    case "year": return [Date.UTC(y, 0, 1) - TZ, Date.UTC(y + 1, 0, 1) - TZ];
+    case "custom": return [from ? dayStart(from) : t0, (to ? dayStart(to) : t0) + DAY];
+    default: return [0, 9e15];
+  }
+}
+function fin(X, r, test) {
+  const inR = (t) => t >= r[0] && t < r[1];
+  const P = X.payments.filter((p) => !!p.is_test === !!test && !p.voided && inR(p.at));
+  const sum = (f) => P.filter(f).reduce((s, p) => s + p.amount, 0);
+  const advance = sum((p) => p.type === "advance"), payment = sum((p) => p.type === "payment");
+  const refunds = sum((p) => p.type === "refund"), expenses = sum((p) => p.type === "expense");
+  const marketing = sum((p) => p.type === "expense" && p.category === "marketing");
+  const O = X.orders.filter((o) => !!o.is_test === !!test);
+  const sold = O.filter((o) => inR(o.created) && o.status !== "cancelled");
+  const delivered = O.filter((o) => o.status === "delivered" && o.delivered_at && inR(o.delivered_at));
+  const revenue = delivered.reduce((s, o) => s + orderTotal(o), 0), cogs = delivered.reduce((s, o) => s + orderCost(o), 0);
+  const L = X.leads.filter((l) => !!l.is_test === !!test && inR(l.created));
+  const won = L.filter((l) => l.stage === "won").length;
+  const newCust = X.customers.filter((c) => !!c.is_test === !!test && inR(c.created)).length;
+  const sales = sold.reduce((s, o) => s + orderTotal(o), 0);
+  return { inflow: advance + payment, advance, payment, refunds, expenses, marketing, net: advance + payment - refunds - expenses,
+    sales, orders: sold.length, avg: sold.length ? Math.round(sales / sold.length) : null, revenue, cogs, gross: revenue - cogs, profit: revenue - cogs - expenses,
+    debt: O.reduce((s, o) => s + orderDebt(X, o), 0), leads: L.length, won, conv: L.length ? won / L.length : null, newCust, count: P.length };
+}
+
+/* ============ Biznes amallari (server qoidalarini takrorlaydi) ============ */
+function addPayment(X, f) {
+  if (f.nonce && X.idem[f.nonce]) return { ok: false, dup: true, err: "Takroriy so'rov: bu amal allaqachon bajarilgan" };
+  const amount = Number(String(f.amount).replace(/\s/g, ""));
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 1e12) return { ok: false, err: "Summa butun musbat son bo'lishi kerak" };
+  if (!["advance", "payment", "refund", "expense"].includes(f.type)) return { ok: false, err: "Noto'g'ri tur" };
+  let is_test = !!f.is_test, o = null;
+  if (f.order_id) {
+    o = X.orders.find((x) => x.id === f.order_id);
+    if (!o) return { ok: false, err: "Buyurtma topilmadi" };
+    is_test = !!o.is_test; // server haqiqati: buyurtmadan
+    if (f.type === "expense") return { ok: false, err: "Xarajat buyurtmaga emas, kassaga yoziladi" };
+    if (f.type !== "refund" && o.status === "cancelled") return { ok: false, err: "Bekor qilingan buyurtmaga to'lov qabul qilinmaydi" };
+    if (f.type !== "refund" && amount > orderDebt(X, o)) return { ok: false, err: "To'lov qarzdan ko'p (qoldiq: " + som(orderDebt(X, o)) + ")" };
+    if (f.type === "refund" && amount > orderPaid(X, o)) return { ok: false, err: "Qaytarish to'langan summadan ko'p" };
+  } else if (f.type !== "expense") return { ok: false, err: "Kirim buyurtmaga bog'lanishi kerak" };
+  const p = { id: uid("y"), order_id: o ? o.id : null, type: f.type, amount, is_test, category: f.category || (f.type === "expense" ? "boshqa" : "sotuv"), note: String(f.note || "").slice(0, 200), at: f.at || Date.now() };
+  X.payments.push(p);
+  if (f.nonce) X.idem[f.nonce] = p.id;
+  return { ok: true, p };
+}
+function winLead(X, l) {
+  if (l.customer_id) return X.customers.find((c) => c.id === l.customer_id);
+  let c = X.customers.find((c) => c.phone === l.phone && !!c.is_test === !!l.is_test);
+  if (!c) { c = { id: uid("c"), name: l.name, phone: l.phone, is_test: !!l.is_test, created: Date.now() }; X.customers.push(c); }
+  l.customer_id = c.id; l.stage = "won";
+  return c;
+}
+function createOrder(X, f) {
+  if (f.nonce && X.idem[f.nonce]) return { ok: false, dup: true, err: "Takroriy so'rov" };
+  const c = X.customers.find((c) => c.id === f.customer_id);
+  if (!c) return { ok: false, err: "Mijozni tanlang" };
+  const items = (f.items || []).filter((i) => i.qty > 0).map((i) => { const p = X.products.find((p) => p.id === i.product_id); return p && { product_id: p.id, name: p.name, qty: Math.floor(i.qty), price: p.price, cost: p.cost }; }).filter(Boolean);
+  if (!items.length) return { ok: false, err: "Kamida bitta mahsulot tanlang" };
+  const discount = Math.max(0, Math.floor(Number(f.discount) || 0));
+  const o = { id: uid("o"), no: ++X.seq, customer_id: c.id, items, discount, status: "new", is_test: !!c.is_test || !!f.is_test, created: Date.now(), delivered_at: null };
+  if (discount > orderTotal({ ...o, discount: 0 })) return { ok: false, err: "Chegirma buyurtma summasidan katta" };
+  X.orders.push(o); if (f.nonce) X.idem[f.nonce] = o.id;
+  return { ok: true, o };
+}
+const NEXT = { new: "in_production", in_production: "ready", ready: "delivered" };
+const OST = { new: "Yangi", in_production: "Ishlab chiqarishda", ready: "Tayyor", delivered: "Yetkazildi", cancelled: "Bekor qilingan" };
+
+/* ============ Sifat nazorati (lib/agency/qc.ts qoidalari) ============ */
+const normT = (s) => s.toLowerCase().replace(/[‘’`ʼ]/g, "'");
+function qc(text, { internal = false } = {}) {
+  const t = normT(text), issues = [];
+  const prices = new Set(S.products.map((p) => p.price));
+  if (!internal) {
+    for (const m of t.matchAll(/(\d{1,3}(?:[ \u00a0.,]\d{3})+|\d{4,})\s?(?:so'm|som|sum|uzs)/gi)) { const n = Number(m[1].replace(/[^\d]/g, "")); if (!prices.has(n)) issues.push("Tasdiqlanmagan narx: " + m[0]); }
+    for (const m of t.matchAll(/(\d{1,2})\s?%\s?(?:gacha\s)?(?:chegirma|skidka|arzon)/gi)) issues.push("Tasdiqlanmagan chegirma: " + m[0]);
+    [[/kafolat/i, "Kafolat va'dasi"], [/bepul yetkaz/i, "Bepul yetkazish va'dasi"], [/eng arzon|eng yaxshi|raqobatsiz|1-raqamli/i, "Isbotsiz ustunlik da'vosi"], [/faqat bugun|oxirgi imkoniyat|shoshiling/i, "Sun'iy shoshilinch (manipulyatsiya)"]].forEach(([r, m]) => r.test(t) && issues.push(m));
+  }
+  if (/qimor|lotereya|tavakkal o'yin/i.test(t)) issues.push("Islomiy qadriyatlarga zid mexanika");
+  return issues;
+}
+
+/* ============ AI agentlik: navbat, bog'liqlik, qayta urinish, tasdiq ============ */
+const FINAL_OK = ["DONE", "APPROVED"], FINAL_BAD = ["FAILED", "REJECTED", "CANCELLED"];
+const TST = { BACKLOG: ["Navbat oldi", "t-mute"], QUEUED: ["Navbatda", "t-teal"], RUNNING: ["Ishlayapti", "t-teal"], AWAITING_APPROVAL: ["Boss tasdig'ida", "t-warn"],
+  APPROVED: ["Tasdiqlandi", "t-ok"], DONE: ["Bajarildi", "t-ok"], REJECTED: ["Rad etildi", "t-bad"], FAILED: ["Xato", "t-bad"], BLOCKED: ["Bloklangan", "t-warn"], CANCELLED: ["Bekor qilindi", "t-mute"] };
+function newTask(o) { const t = { id: uid("t"), parent: null, deps: [], status: "QUEUED", attempts: 0, max: 3, simFail: 0, output: null, error: null, created: Date.now(), updated: Date.now(), nextAt: 0, issues: [], ...o }; S.tasks.push(t); return t; }
+function campaignDays(text) { const m = normT(text).match(/(\d{1,2})\s*kun/); const d = m ? Number(m[1]) : 7; return Math.min(30, Math.max(1, d)); }
+
+function submitCampaign(f) {
+  if (S.idem[f.nonce]) return { ok: false, err: "Takroriy so'rov: topshiriq allaqachon yaratilgan" };
+  const text = String(f.text || "").trim();
+  if (text.length < 10) return { ok: false, err: "Topshiriq matni juda qisqa" };
+  const recent = S.tasks.find((t) => !t.parent && t.title === text && Date.now() - t.created < 15000);
+  if (recent) return { ok: false, err: "Xuddi shu topshiriq hozirgina yuborilgan (dublikat bloklandi)" };
+  const p = newTask({ agent: "CEO", kind: "campaign", title: text, mode: S.settings.mode, is_test: true, simFail: f.simFail ? 1 : 0 });
+  S.idem[f.nonce] = p.id;
+  log("Boss", "CEO AIga topshiriq berildi", text);
+  return { ok: true, t: p };
+}
+function ceoPlan(p) {
+  const days = campaignDays(p.title);
+  const mk = (agent, title, deps, extra = {}) => newTask({ parent: p.id, agent, title, deps, status: deps.length ? "BACKLOG" : "QUEUED", needsApproval: AG[agent].approval, mode: p.mode, is_test: p.is_test, days, ...extra });
+  const c = mk("CONTENT", "Kontent strategiyasi va brif (" + days + " kun)", []);
+  const cp = mk("COPY", "Post va reklama matnlari (A/B), Reels ssenariysi", [c.id]);
+  mk("SMM", days + " kunlik kontent kalendari", [cp.id]);
+  mk("SEO", "Semantik yadro va Local SEO tavsiyalari", [], { simFail: p.simFail ? 2 : 0 });
+  mk("TARGET", "Reklama rejasi, auditoriya, A/B, budjet taklifi", [cp.id]);
+  mk("ANALYST", "Boshlang'ich KPI va prognoz", []);
+  return { summary: "Topshiriq 6 ta agentga taqsimlandi. Muddat: " + days + " kun. Maqsad: yangi mijozlar va sotuv. Budjet: minimal, har qanday sarf Boss tasdig'ida.",
+    plan: ["Content: strategiya va brif", "Copy: matnlar (Boss tasdig'i)", "SMM: kalendar (Copy tasdig'idan keyin)", "SEO: kalit so'zlar", "Target: reklama rejasi (Copy tasdig'idan keyin, Boss tasdig'i)", "Analyst: KPI va prognoz"],
+    variants: ["A: organik kontent + Telegram kanal (xarajatsiz)", "B: A + kichik test reklama (summa Boss belgilaydi)"] };
+}
+function analystOut() {
+  const r = periodRange("d30"), f = fin(S, r, false), fy = fin(S, periodRange("year"), false);
+  const cust = S.customers.filter((c) => !c.is_test).length;
+  const custRev = S.orders.filter((o) => !o.is_test && o.status !== "cancelled").reduce((s, o) => s + orderTotal(o), 0);
+  const na = (v, fn) => (v === null || !isFinite(v) ? "N/A (ma'lumot yetarli emas)" : fn(v));
+  return { summary: "Haqiqiy demo ma'lumotlaridan dasturiy hisoblandi (oxirgi 30 kun, faqat REAL).",
+    kpi: { "Lidlar": f.leads, "Konversiya": na(f.conv, (v) => (v * 100).toFixed(1) + "%"), "Sotuv qiymati": som(f.sales), "Sof pul oqimi": som(f.net), "Qarzdorlik": som(f.debt),
+      "Marketing xarajati": som(f.marketing), "CAC": na(f.marketing && f.newCust ? f.marketing / f.newCust : null, som), "ROAS": na(f.marketing ? f.sales / f.marketing : null, (v) => v.toFixed(2) + "x"),
+      "ROI": na(f.marketing ? (f.profit - f.marketing) / f.marketing : null, (v) => (v * 100).toFixed(0) + "%"), "LTV (o'rtacha)": na(cust ? custRev / cust : null, som),
+      "Prognoz (oy, joriy sur'at)": som(fy.sales && f.sales ? f.sales : 0) },
+    notes: ["Daromad foyda emas: yalpi foyda faqat yetkazilgan buyurtmalardan hisoblanadi.", f.marketing ? "Marketing xarajati bor, ROAS hisoblandi." : "Marketing xarajati kiritilmagan: CAC va ROAS hisoblanmaydi."] };
+}
+function mockOut(t) {
+  const prods = S.products.slice(0, 3).map((p) => p.name), d = t.days || 7, T = t.title;
+  switch (t.agent) {
+    case "CONTENT": return { summary: "Kontent strategiyasi: yangi uy va to'y oldidan mebel izlayotgan oilalar uchun ishonchga asoslangan kontent.",
+      audience: ["Yangi uy olgan yosh oilalar (25–40)", "To'y oldidan sep tayyorlayotgan oilalar", "Ta'mir qilayotgan xonadonlar"],
+      message: "Sifatli mebel, aniq narx, halol xizmat.", funnel: ["Qiziqish: Reels va foto", "Ishonch: mijoz bilan suhbat, ishlab chiqarish jarayoni", "Murojaat: Telegram yoki qo'ng'iroq", "Sotuv: do'konda ko'rish"],
+      pillars: ["Mahsulot (" + prods.join(", ") + ")", "Ishlab chiqarish jarayoni", "Maslahat: xonaga mebel tanlash", "Yetkazish va o'rnatish"], cta: "Telegram orqali yozing" };
+    case "COPY": return { summary: "2 ta variantli post va Reels ssenariysi. Narx va chegirma yozilmadi (tasdiqlanmagan).",
+      variants: [{ v: "A", hook: "Mehmonxonangiz bitta divan bilan o'zgaradi", body: prods[0] + " — qulay, mustahkam, xonangizga mos ranglarda.", cta: "Ranglarni ko'rish uchun Telegramga yozing" },
+        { v: "B", hook: "Yangi uyga ko'chyapsizmi?", body: "Divandan shkafgacha — bir joyda tanlang. Ishlab chiqarishni o'z ko'zingiz bilan ko'ring.", cta: "Do'konga keling yoki qo'ng'iroq qiling" }],
+      reels: ["0–2 s: bo'sh xona", "2–6 s: divan olib kirilmoqda", "6–12 s: oila o'tirib choy ichmoqda", "12–15 s: CTA: Telegramga yozing"] };
+    case "SMM": { const ch = ["Instagram Reels", "Telegram post", "Instagram Stories", "Facebook post", "TikTok video", "Instagram post", "YouTube Shorts"];
+      const th = ["Mahsulot taqdimoti", "Ishlab chiqarish jarayoni", "Maslahat: xona o'lchami", "Mijoz bilan suhbat (ruxsat bilan)", "Yetkazib berish kuni", "Rang va mato tanlash", "Savol-javob"];
+      return { summary: d + " kunlik kontent kalendari tuzildi va Kontent zavodga qo'shildi.", calendar: Array.from({ length: d }, (_, i) => ({ day: i + 1, channel: ch[i % ch.length], theme: th[i % th.length], time: i % 2 ? "19:00" : "12:30" })) }; }
+    case "SEO": return { summary: "Kalit so'zlar va Local SEO tavsiyalari. Holat: tekshirilmagan gipoteza (Search Console ulanmagan).",
+      keywords: ["divan Toshkent", "burchak divan narxi", "yotoqxona mebeli", "oshxona stoli 6 kishilik", "shkaf-kupe buyurtma", "mebel do'koni yaqinida"],
+      maps: ["Google Business Profile: ish vaqti, foto, mahsulot toifalari", "Har hafta 3 ta yangi foto", "Mijozlardan halol sharh so'rash (soxta sharh yo'q)"], product: ["Har mahsulotga o'lcham, material, rang tavsifi"] };
+    case "TARGET": return { summary: "Reklama rejasi (qoralama). Hech narsa yoqilmadi. Budjet summasi Boss tasdig'ida.",
+      channels: ["Meta Ads: Instagram + Facebook", "Google Ads: qidiruv (mahalliy)"], audiences: ["Toshkent, 25–45, uy-ro'zg'or qiziqishi", "Saytga/profilga kirganlar (retargeting)"],
+      ab: "Bitta o'zgaruvchi: hook A va hook B", budget: "Minimal test: kunlik kichik summa, 7 kun. Aniq summani Boss belgilaydi.", stop: "CPL rejadan 2 baravar oshsa to'xtatish" };
+  }
+  return { summary: "Natija" };
+}
+const outText = (o) => JSON.stringify(o || {});
+function runTask(t) {
+  const ag = AG[t.agent];
+  if (t.agent === "CEO" && !t.parent) return { out: ceoPlan(t) };
+  if (t.agent === "ANALYST") return { out: analystOut(), internal: true };
+  if (t.mode === "local") return { blocked: "AI provayder ulanmagan (LOCAL RULE-BASED rejim). Qo'lda ishlatish uchun prompt paketi tayyor.",
+    out: { summary: "Prompt paketi", system: ag.prompt, user: "Topshiriq: " + t.title + "\nKampaniya: " + (S.tasks.find((x) => x.id === t.parent)?.title || "") } };
+  if (t.simFail > 0) { t.simFail--; throw new Error("Timeout: provayder 20 soniyada javob bermadi (simulyatsiya)"); }
+  return { out: { ...mockOut(t), synthetic: true } };
+}
+let busy = false;
+function tick() {
+  if (busy) return; const now = Date.now(); let changed = false;
+  for (const t of S.tasks) {
+    if (t.status !== "BACKLOG") continue;
+    const deps = t.deps.map((id) => S.tasks.find((x) => x.id === id));
+    if (deps.every((d) => d && FINAL_OK.includes(d.status))) { if (S.agents[t.agent].paused) { t.blocked = "Agent pauzada"; continue; } t.status = "QUEUED"; t.blocked = null; changed = true; }
+    else { const bad = deps.find((d) => d && FINAL_BAD.includes(d.status)); t.blocked = bad ? AG[bad.agent].name + ": " + TST[bad.status][0].toLowerCase() : null; }
+  }
+  const t = S.tasks.find((t) => t.status === "QUEUED" && t.nextAt <= now && !S.agents[t.agent].paused);
+  if (t) {
+    busy = true; t.status = "RUNNING"; t.updated = now; t.started = now; t.attempts++; save(); render();
+    setTimeout(() => {
+      try {
+        const r = runTask(t);
+        t.output = r.out; t.updated = Date.now(); t.duration = t.updated - t.started; t.error = null;
+        if (r.blocked) { t.status = "BLOCKED"; t.error = r.blocked; log(AG[t.agent].name, "Bloklandi", r.blocked); }
+        else {
+          t.issues = t.agent === "CEO" ? [] : qc(outText(r.out), { internal: r.internal });
+          if (t.issues.length) { t.status = "FAILED"; t.error = "Sifat nazorati: " + t.issues.join("; "); }
+          else if (t.agent === "CEO" && !t.parent) t.status = "RUNNING";
+          else t.status = t.needsApproval ? "AWAITING_APPROVAL" : "DONE";
+          if (t.agent === "SMM" && t.output?.calendar) addCalendar(t);
+          log(AG[t.agent].name, t.status === "AWAITING_APPROVAL" ? "Natija Boss tasdig'iga yuborildi" : "Topshiriq bajarildi", t.title);
+        }
+      } catch (e) {
+        t.error = e.message; S.agents[t.agent].errors.unshift({ at: Date.now(), msg: e.message, task: t.id });
+        if (t.attempts >= t.max) { t.status = "FAILED"; log(AG[t.agent].name, "Xato: urinishlar tugadi", e.message); }
+        else { t.status = "QUEUED"; t.nextAt = Date.now() + 800 * 2 ** (t.attempts - 1); log(AG[t.agent].name, "Xato, qayta urinish " + (t.attempts + 1) + "/" + t.max, e.message); }
+      }
+      busy = false; ceoReview(); save(); render();
+    }, 500 + Math.random() * 400);
+    return;
+  }
+  if (ceoReview() || changed) { save(); render(); }
+}
+function ceoReview() {
+  let ch = false;
+  for (const p of S.tasks.filter((t) => !t.parent && t.status === "RUNNING" && t.output)) {
+    const kids = S.tasks.filter((t) => t.parent === p.id);
+    if (!kids.length) continue;
+    if (kids.every((k) => FINAL_OK.includes(k.status))) {
+      const issues = kids.flatMap((k) => qc(outText(k.output), { internal: k.agent === "ANALYST" }).map((i) => AG[k.agent].name + ": " + i));
+      p.qa = { at: Date.now(), issues, checked: kids.length };
+      p.status = issues.length ? "FAILED" : "AWAITING_APPROVAL"; p.updated = Date.now(); ch = true;
+      log("CEO AI", "Sifat nazorati tugadi", issues.length ? issues.join("; ") : kids.length + " ta natija tekshirildi, muammo yo'q. Yakuniy hisobot Boss tasdig'ida.");
+    } else if (kids.some((k) => ["FAILED", "BLOCKED"].includes(k.status)) && p.status !== "BLOCKED") {
+      p.status = "BLOCKED"; p.error = kids.some((k) => k.status === "BLOCKED") ? "AI provayder ulanmagan: matn agentlari prompt paketi qaytardi" : "Agent xatosi: qayta ishga tushirish kerak"; ch = true;
+    }
+  }
+  for (const p of S.tasks.filter((t) => !t.parent && t.status === "BLOCKED")) {
+    const kids = S.tasks.filter((t) => t.parent === p.id);
+    if (kids.length && !kids.some((k) => ["FAILED", "BLOCKED"].includes(k.status))) { p.status = "RUNNING"; p.error = null; ch = true; }
+  }
+  return ch;
+}
+function addCalendar(t) {
+  const start = dayStart(tkDate(Date.now())) + DAY;
+  t.output.calendar.forEach((c, i) => S.contents.push({ id: uid("k"), task_id: t.id, date: tkDate(start + i * DAY), channel: c.channel, title: c.theme, text: "", status: "BRIEF", issues: [], hist: [{ at: Date.now(), s: "BRIEF", by: "SMM AI" }], synthetic: true }));
+}
+function decide(id, ok, reason) {
+  const t = S.tasks.find((x) => x.id === id); if (!t || t.status !== "AWAITING_APPROVAL") return;
+  if (!ok && !reason) { toast("Rad etish sababini yozing", true); return; }
+  t.status = ok ? "APPROVED" : "REJECTED"; t.decision = { at: Date.now(), ok, reason: reason || "" }; t.updated = Date.now();
+  log("Boss", ok ? "Tasdiqladi" : "Rad etdi", (AG[t.agent].name) + ": " + t.title + (reason ? " — " + reason : ""));
+}
+function restart(id) {
+  const t = S.tasks.find((x) => x.id === id); if (!t) return;
+  t.status = t.deps.length ? "BACKLOG" : "QUEUED"; t.attempts = 0; t.nextAt = 0; t.error = null; t.issues = []; t.simFail = 0; t.updated = Date.now();
+  if (!t.parent) { t.output = null; S.tasks.filter((k) => k.parent === t.id).forEach((k) => (k.status = "CANCELLED")); }
+  log("Boss", "Qayta ishga tushirildi", AG[t.agent].name + ": " + t.title);
+}
+function agentState(code) {
+  const a = AG[code], st = S.agents[code], T = S.tasks.filter((t) => t.agent === code);
+  if (st.paused) return ["PAUZADA", "t-mute"];
+  if (T.some((t) => t.status === "RUNNING" && (t.parent || !t.output))) return ["ISHLAYAPTI", "t-teal"];
+  if (T.some((t) => t.status === "AWAITING_APPROVAL")) return ["TASDIQ KUTMOQDA", "t-warn"];
+  if (T.some((t) => t.status === "FAILED")) return ["XATO", "t-bad"];
+  if (T.some((t) => t.status === "QUEUED")) return ["NAVBATDA", "t-teal"];
+  if (a.exec === "llm" && S.settings.mode === "local") return ["AI ULANMAGAN", "t-warn"];
+  if (a.exec === "llm" && S.settings.mode === "demo") return ["MOCK TAYYOR", "t-cl"];
+  return ["TAYYOR", "t-ok"];
+}
+
+/* ============ Kontent zavod ============ */
+const CST = ["IDEA", "BRIEF", "SCRIPT", "COPY", "DESIGN", "REVIEW", "APPROVAL", "READY", "PUBLISHED", "ANALYTICS"];
+const CSTN = { IDEA: "G'oya", BRIEF: "Brif", SCRIPT: "Ssenariy", COPY: "Matn", DESIGN: "Dizayn", REVIEW: "Tekshiruv", APPROVAL: "Tasdiq", READY: "Tayyor", PUBLISHED: "Nashr", ANALYTICS: "Analitika" };
+const CHANNELS = ["Instagram post", "Instagram Reels", "Instagram Stories", "Telegram post", "Facebook post", "TikTok video", "YouTube Shorts"];
+function genPlan(days, channel) {
+  const th = ["Mahsulot taqdimoti: {p}", "Ishlab chiqarish jarayoni", "Maslahat: xonaga mos {c} tanlash", "Yetkazish va o'rnatish kuni", "Savol-javob: mato va rang", "Oila uchun qulaylik: {p}", "Do'konga taklif"];
+  const start = dayStart(tkDate(Date.now())) + DAY;
+  for (let i = 0; i < days; i++) {
+    const p = S.products[i % S.products.length];
+    S.contents.push({ id: uid("k"), task_id: null, date: tkDate(start + i * DAY), channel: channel === "aralash" ? CHANNELS[i % CHANNELS.length] : channel,
+      title: th[i % th.length].replace("{p}", p.name).replace("{c}", p.cat.toLowerCase()), text: "", status: "IDEA", issues: [], hist: [{ at: Date.now(), s: "IDEA", by: "Shablon (LOCAL RULE-BASED)" }], synthetic: false });
+  }
+  log("Boss", "Kontent-reja yaratildi", days + " kun, " + channel);
+}
+function advanceContent(k) {
+  const i = CST.indexOf(k.status);
+  if (k.status === "REVIEW") {
+    k.issues = qc(k.title + " " + k.text);
+    if (!k.text.trim()) k.issues.push("Matn bo'sh");
+    if (k.issues.length) { log("CEO AI", "Kontent bloklandi", k.title + ": " + k.issues.join("; ")); return "Bloklandi: " + k.issues.join("; "); }
+  }
+  if (["APPROVAL", "READY", "PUBLISHED", "ANALYTICS"].includes(k.status)) return "Bu bosqichga faqat tasdiq yoki tashqi nashr orqali o'tiladi";
+  k.status = CST[i + 1]; k.hist.push({ at: Date.now(), s: k.status, by: "Boss" });
+  if (k.status === "COPY" && !k.text) k.text = (k.title + ". Batafsil ma'lumot uchun Telegram orqali yozing.");
+  return null;
+}
+
+/* ============ UI ============ */
+const NAV = [
+  ["Boshqaruv", [["dashboard", "Bosh panel"], ["approvals", "Tasdiqlash markazi"]]],
+  ["Savdo", [["leads", "Lidlar"], ["customers", "Mijozlar"], ["orders", "Buyurtmalar"], ["products", "Mahsulotlar"]]],
+  ["Pul", [["kassa", "Kassa"], ["debts", "Qarzdorlik"], ["finance", "Moliya hisoboti"]]],
+  ["AI Marketing", [["agency", "AI agentlik"], ["content", "Kontent zavod"]]],
+  ["Tizim", [["reports", "Avto hisobotlar"], ["telegram", "Telegram markazi"], ["integrations", "Integratsiyalar"], ["audit", "Audit jurnali"], ["tests", "Moliyaviy testlar"], ["settings", "Sozlamalar"]]],
+];
+const ICON = { dashboard: "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", orders: "M4 6h16M4 12h16M4 18h10", kassa: "M3 7h18v12H3zM3 11h18M7 15h3", agency: "M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c0-4 4-6 8-6s8 2 8 6", menu: "M4 6h16M4 12h16M4 18h16" };
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
+const ui = { per: "month", from: "", to: "", page: {}, q: {}, cfilter: "all", menu: false };
+let route = "dashboard", param = "";
+function go(h) { location.hash = h; }
+function parseHash() { const h = (location.hash || "#dashboard").slice(1); const m = h.match(/^(order|agent|task)-(.+)$/); if (m) { route = m[1]; param = m[2]; } else { route = h || "dashboard"; param = ""; } }
+const tag = (txt, cls) => `<span class="tag ${cls}">${esc(txt)}</span>`;
+const testTag = (x) => (x ? tag("TEST", "test") : "");
+const card = (h) => `<section class="card">${h}</section>`;
+const empty = (m) => `<div class="empty">${esc(m)}</div>`;
+const custName = (id) => S.customers.find((c) => c.id === id)?.name || "—";
+function pager(key, rows, per = 15) {
+  const pages = Math.max(1, Math.ceil(rows.length / per)); const p = Math.min(ui.page[key] || 0, pages - 1);
+  return { rows: rows.slice(p * per, p * per + per), html: pages > 1 ? `<div class="pager"><button class="ghost" data-pg="${key}" data-d="-1" ${p ? "" : "disabled"}>‹ Oldingi</button><span>${p + 1} / ${pages}</span><button class="ghost" data-pg="${key}" data-d="1" ${p < pages - 1 ? "" : "disabled"}>Keyingi ›</button></div>` : "" };
+}
+const search = (key, ph) => `<input type="search" id="q-${key}" data-q="${key}" placeholder="${esc(ph)}" value="${esc(ui.q[key] || "")}" aria-label="${esc(ph)}">`;
+const match = (key, ...f) => { const q = (ui.q[key] || "").toLowerCase(); return !q || f.join(" ").toLowerCase().includes(q); };
+const testMode = () => S.settings.test;
+const modeTag = () => ({ demo: tag("DEMO MODE: mock simulyatsiya", "t-cl"), local: tag("LOCAL RULE-BASED: AI'siz", "t-warn"), live: tag("LIVE AI", "t-ok") })[S.settings.mode];
+
+function navHtml() {
+  const side = `<div class="brand">Ibrat Business OS</div>` + NAV.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([h, t]) => `<a href="#${h}" class="${route === h ? "on" : ""}">${t}${h === "approvals" && pendingCount() ? " · " + pendingCount() : ""}</a>`).join("")).join("");
+  $("#side").innerHTML = side;
+  const b = [["dashboard", "Bosh"], ["orders", "Buyurtma"], ["kassa", "Kassa"], ["agency", "AI agent"]];
+  $("#bottom").innerHTML = b.map(([h, t]) => `<a href="#${h}" class="${route === h ? "on" : ""}">${svg(h)}${t}</a>`).join("") + `<button id="menuBtn" aria-expanded="${ui.menu}" class="${ui.menu ? "on" : ""}">${svg("menu")}Menyu</button>`;
+}
+const pendingCount = () => S.tasks.filter((t) => t.status === "AWAITING_APPROVAL").length + S.contents.filter((k) => k.status === "APPROVAL").length;
+
+function periodChips() {
+  const P = [["today", "Bugun"], ["yesterday", "Kecha"], ["d7", "7 kun"], ["d30", "30 kun"], ["month", "Joriy oy"], ["prev", "O'tgan oy"], ["year", "Yil"], ["custom", "Ixtiyoriy"]];
+  return `<div class="chips" role="group" aria-label="Davr">${P.map(([k, t]) => `<button class="chip ${ui.per === k ? "on" : ""}" data-per="${k}">${t}</button>`).join("")}</div>` +
+    (ui.per === "custom" ? `<div class="row" style="margin-bottom:12px"><label>Dan<input type="date" id="pfrom" value="${ui.from}"></label><label>Gacha<input type="date" id="pto" value="${ui.to}"></label></div>` : "");
+}
+const testSwitch = () => `<label class="chk"><input type="checkbox" id="testview" ${testMode() ? "checked" : ""} style="width:22px;min-height:22px;flex:0 0 22px"> TEST ma'lumotlarini ko'rsatish (alohida)</label>`;
+const K = (l, v, n = "", cls = "") => `<div class="kpi ${cls}"><div class="l">${esc(l)}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`;
+
+const V = {};
+V.dashboard = () => {
+  const r = periodRange(ui.per, ui.from, ui.to), f = fin(S, r, testMode()), ft = fin(S, periodRange("today"), testMode());
+  const active = AGENTS.filter((a) => !S.agents[a.code].paused).length;
+  const aiOpen = S.tasks.filter((t) => !["DONE", "APPROVED", "CANCELLED"].includes(t.status)).length;
+  const alerts = [];
+  S.orders.filter((o) => !!o.is_test === testMode() && o.status === "delivered" && orderDebt(S, o) > 0).forEach((o) => alerts.push(["t-bad", `#${o.no} yetkazilgan, qarz qoldi: ${som(orderDebt(S, o))}`]));
+  if (pendingCount()) alerts.push(["t-warn", pendingCount() + " ta natija Boss tasdig'ini kutmoqda"]);
+  S.tasks.filter((t) => t.status === "FAILED").slice(0, 3).forEach((t) => alerts.push(["t-bad", AG[t.agent].name + ": " + (t.error || "xato")]));
+  S.products.filter((p) => p.stock <= 2).forEach((p) => alerts.push(["t-warn", "Qoldiq kam: " + p.name + " (" + p.stock + " dona)"]));
+  const t0 = dayStart(tkDate(Date.now()));
+  const days = Array.from({ length: 7 }, (_, i) => { const a = t0 - (6 - i) * DAY; return [fmtD(a).slice(0, 5), fin(S, [a, a + DAY], testMode()).net]; });
+  const mx = Math.max(1, ...days.map((d) => Math.abs(d[1])));
+  return `<h1>${f.count || f.orders || f.leads ? "Sof pul oqimi: " + som(f.net) : "Bu davrda harakat yo'q"}</h1>
+  ${testMode() ? `<p>${tag("TEST ko'rinishi: faqat sinov yozuvlari", "test")}</p>` : `<p class="note">Faqat REAL yozuvlar. TEST yozuvlari hisobga kirmaydi.</p>`}
+  ${periodChips()}
+  <div class="grid">
+   ${K("Sof pul oqimi", som(f.net), "kirim − qaytarish − xarajat", "main")}
+   ${K("Sotuv qiymati", som(f.sales), f.orders + " ta buyurtma")}
+   ${K("Haqiqiy tushum", som(f.inflow), "avans " + som(f.advance))}
+   ${K("Bugungi tushum", som(ft.inflow))}
+   ${K("Qaytarilgan", som(f.refunds))}
+   ${K("Xarajatlar", som(f.expenses), "marketing " + som(f.marketing))}
+   ${K("Yalpi foyda", som(f.gross), "yetkazilganlardan")}
+   ${K("Sof foyda", som(f.profit), "yalpi − xarajat")}
+   ${K("Qarzdorlik", som(f.debt), "hozirgi holat")}
+   ${K("Yangi lidlar", f.leads, "yutilgan " + f.won)}
+   ${K("Yangi mijozlar", f.newCust)}
+   ${K("Konversiya", f.conv === null ? "N/A" : (f.conv * 100).toFixed(1) + "%")}
+   ${K("O'rtacha chek", f.avg === null ? "N/A" : som(f.avg))}
+   ${K("Faol AI agentlar", active + " / 7", S.settings.mode === "demo" ? "mock rejim" : S.settings.mode === "local" ? "AI'siz rejim" : "")}
+   ${K("AI topshiriqlari", aiOpen, "ochiq")}
+   ${K("Tasdiq kutmoqda", pendingCount())}
+  </div>
+  <div class="grid2" style="margin-top:12px">
+   ${card(`<h3>Oxirgi 7 kun: sof pul oqimi</h3><div class="bars">${days.map(([d, v]) => `<div class="b"><span>${d}</span><div><div class="t ${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / mx) * 100}%"></div></div><span>${som(v)}</span></div>`).join("")}</div>`)}
+   ${card(`<h3>Muhim ogohlantirishlar</h3>${alerts.length ? alerts.map(([c, m]) => `<p class="${c}" style="margin:6px 0">• ${esc(m)}</p>`).join("") : empty("Ogohlantirish yo'q")}`)}
+  </div>
+  ${card(`<h3>Tezkor amallar</h3><div class="row"><a class="btn" href="#leads">+ Lid</a><a class="btn" href="#orders">+ Buyurtma</a><a class="btn" href="#kassa">+ Xarajat</a><a class="btn" href="#agency">CEO AIga topshiriq</a></div>`)}
+  <p class="note">Pul oqimi (kassa harakati) va foyda (yetkazilgan buyurtmalar bo'yicha) alohida hisoblanadi. Sana va kun chegaralari Asia/Tashkent bo'yicha.</p>`;
+};
+
+V.leads = () => {
+  const L = S.leads.filter((l) => match("leads", l.name, l.phone, l.source, l.interest)).sort((a, b) => b.created - a.created);
+  const pg = pager("leads", L);
+  const ST = { new: ["Yangi", "t-teal"], contacted: ["Bog'lanildi", "t-warn"], won: ["Mijoz bo'ldi", "t-ok"], lost: ["Yo'qotildi", "t-mute"] };
+  return `<h1>Lidlar</h1>
+  ${card(`<h3>Yangi lid</h3><form data-form="lead" class="fgrid"><input type="hidden" name="nonce" value="${nc("lead")}">
+   <label>Ism<input name="name" id="lead-name" required maxlength="80"></label><label>Telefon<input name="phone" id="lead-phone" required inputmode="tel" placeholder="+998 90 123 4567"></label>
+   <label>Manba<select name="source" id="lead-source">${["Instagram", "Telegram", "Facebook", "Tavsiya", "Do'kon", "Sinov"].map((s) => `<option>${s}</option>`).join("")}</select></label>
+   <label>Qiziqish<select name="interest" id="lead-interest">${S.products.map((p) => `<option>${esc(p.name)}</option>`).join("")}</select></label>
+   <label class="chk"><input type="checkbox" name="is_test" id="lead-test" style="width:22px;min-height:22px;flex:0 0 22px"> TEST lid</label>
+   <div><button type="submit">Lid qo'shish</button></div></form>`)}
+  ${card(`${search("leads", "Qidirish: ism, telefon, manba")}
+   ${L.length ? `<table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Manba</th><th>Holat</th><th>Amal</th></tr></thead><tbody>${pg.rows.map((l) => `<tr><td>${esc(l.name)} ${testTag(l.is_test)}</td><td>${esc(l.phone)}</td><td>${esc(l.source)}</td><td>${tag(...ST[l.stage])}</td>
+   <td>${l.stage === "won" ? `<a href="#customers">Mijoz</a>` : l.stage === "lost" ? "" : `<div class="row"><button data-act="lead-win" data-id="${l.id}">Mijozga aylantirish</button>${l.stage === "new" ? `<button class="ghost" data-act="lead-contact" data-id="${l.id}">Bog'lanildi</button>` : ""}<button class="ghost" data-act="lead-lost" data-id="${l.id}">Yo'qotildi</button></div>`}</td></tr>`).join("")}</tbody></table>${pg.html}` : empty("Lid topilmadi")}`)}`;
+};
+
+V.customers = () => {
+  const C = S.customers.filter((c) => match("cust", c.name, c.phone)).sort((a, b) => b.created - a.created);
+  const pg = pager("cust", C);
+  return `<h1>Mijozlar</h1>
+  ${card(`<h3>Yangi mijoz</h3><form data-form="customer" class="fgrid"><input type="hidden" name="nonce" value="${nc("customer")}">
+   <label>Ism<input name="name" id="cust-name" required maxlength="80"></label><label>Telefon<input name="phone" id="cust-phone" required inputmode="tel"></label>
+   <label class="chk"><input type="checkbox" name="is_test" id="cust-test" style="width:22px;min-height:22px;flex:0 0 22px"> TEST mijoz</label><div><button type="submit">Mijoz qo'shish</button></div></form>`)}
+  ${card(`${search("cust", "Qidirish: ism yoki telefon")}
+  ${C.length ? `<table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th class="num">Buyurtmalar</th><th class="num">Qarz</th><th></th></tr></thead><tbody>${pg.rows.map((c) => { const O = S.orders.filter((o) => o.customer_id === c.id);
+    return `<tr><td>${esc(c.name)} ${testTag(c.is_test)}</td><td>${esc(c.phone)}</td><td class="num">${O.length}</td><td class="num">${som(O.reduce((s, o) => s + orderDebt(S, o), 0))}</td><td><button class="ghost" data-act="new-order-for" data-id="${c.id}">Buyurtma</button></td></tr>`; }).join("")}</tbody></table>${pg.html}` : empty("Mijoz topilmadi")}`)}`;
+};
+
+V.orders = () => {
+  if (route === "order") return V.order();
+  const O = S.orders.filter((o) => match("ord", o.no, custName(o.customer_id), OST[o.status])).sort((a, b) => b.created - a.created);
+  const pg = pager("ord", O);
+  return `<h1>Buyurtmalar</h1>
+  ${card(`<h3>Yangi buyurtma</h3><form data-form="order"><input type="hidden" name="nonce" value="${nc("order")}">
+   <div class="fgrid"><label>Mijoz<select name="customer_id" id="ord-cust" required><option value="">Tanlang…</option>${S.customers.map((c) => `<option value="${c.id}" ${ui.preCust === c.id ? "selected" : ""}>${esc(c.name)}${c.is_test ? " (TEST)" : ""}</option>`).join("")}</select></label>
+   <label>Chegirma (so'm)<input name="discount" id="ord-disc" inputmode="numeric" value="0"></label></div>
+   <div class="note" style="margin:4px 0 6px">Mahsulot va soni:</div>
+   ${S.products.map((p) => `<div class="row" style="margin-bottom:6px"><span style="flex:2 1 200px">${esc(p.name)} <span class="note">${som(p.price)} · qoldiq ${p.stock}</span></span><input name="q_${p.id}" id="ord-q-${p.id}" type="number" min="0" max="99" value="0" style="flex:0 0 90px" aria-label="${esc(p.name)} soni"></div>`).join("")}
+   <button type="submit">Buyurtma yaratish</button><p class="note">Mijoz TEST bo'lsa, buyurtma ham avtomatik TEST bo'ladi.</p></form>`)}
+  ${card(`${search("ord", "Qidirish: raqam, mijoz, holat")}
+   ${O.length ? `<table class="stack"><thead><tr><th>№</th><th>Mijoz</th><th>Holat</th><th class="num">Summa</th><th class="num">To'langan</th><th class="num">Qarz</th></tr></thead><tbody>${pg.rows.map((o) => `<tr><td><a href="#order-${o.id}">#${o.no}</a> ${testTag(o.is_test)}</td><td>${esc(custName(o.customer_id))}</td><td>${esc(OST[o.status])}</td><td class="num">${som(orderTotal(o))}</td><td class="num">${som(orderPaid(S, o))}</td><td class="num">${som(orderDebt(S, o))}</td></tr>`).join("")}</tbody></table>${pg.html}` : empty("Buyurtma yo'q")}`)}`;
+};
+V.order = () => {
+  const o = S.orders.find((x) => x.id === param); if (!o) return `<h1>Buyurtma topilmadi</h1><a href="#orders">← Buyurtmalar</a>`;
+  const P = S.payments.filter((p) => p.order_id === o.id).sort((a, b) => b.at - a.at);
+  const TN = { advance: "Avans", payment: "To'lov", refund: "Qaytarish" };
+  return `<p><a href="#orders">← Buyurtmalar</a></p><h1>#${o.no}: qarz ${som(orderDebt(S, o))}</h1>
+  <p>${esc(custName(o.customer_id))} ${testTag(o.is_test)} ${tag(OST[o.status], o.status === "cancelled" ? "t-bad" : o.status === "delivered" ? "t-ok" : "t-teal")}</p>
+  <div class="grid">${K("Summa", som(orderTotal(o)), o.discount ? "chegirma " + som(o.discount) : "")}${K("To'langan (sof)", som(orderPaid(S, o)))}${K("Qoldiq qarz", som(orderDebt(S, o)), "", "main")}${K("Tannarx", som(orderCost(o)))}</div>
+  ${card(`<h3>Tarkib</h3><table><thead><tr><th>Mahsulot</th><th class="num">Soni</th><th class="num">Narx</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${i.qty}</td><td class="num">${som(i.price)}</td></tr>`).join("")}</tbody></table>
+   <div class="row" style="margin-top:10px">${NEXT[o.status] ? `<button data-act="ord-next" data-id="${o.id}">→ ${OST[NEXT[o.status]]}</button>` : ""}${!["delivered", "cancelled"].includes(o.status) ? `<button class="red" data-act="ord-cancel" data-id="${o.id}">Bekor qilish</button>` : ""}</div>`)}
+  ${o.status !== "cancelled" || orderPaid(S, o) > 0 ? card(`<h3>To'lov qayd etish</h3><form data-form="pay" class="fgrid"><input type="hidden" name="nonce" value="${nc("pay")}"><input type="hidden" name="order_id" value="${o.id}">
+   <label>Turi<select name="type" id="pay-type">${o.status !== "cancelled" ? `<option value="advance">Avans</option><option value="payment">To'lov</option>` : ""}<option value="refund">Qaytarish</option></select></label>
+   <label>Summa (so'm)<input name="amount" id="pay-amount" inputmode="numeric" required></label><label>Izoh<input name="note" id="pay-note" maxlength="200"></label><div><button type="submit">Saqlash</button></div></form>
+   <p class="note">Qarzdan ortiq to'lov va to'langandan ortiq qaytarish qabul qilinmaydi. Bir formani ikki marta yuborish bitta yozuv yaratadi.</p>`) : ""}
+  ${card(`<h3>To'lovlar</h3>${P.length ? `<table class="stack"><thead><tr><th>Sana</th><th>Turi</th><th class="num">Summa</th><th>Izoh</th></tr></thead><tbody>${P.map((p) => `<tr><td>${fmtDT(p.at)}</td><td>${TN[p.type]}</td><td class="num ${p.type === "refund" ? "t-bad" : ""}">${p.type === "refund" ? "−" : ""}${som(p.amount)}</td><td>${esc(p.note)}</td></tr>`).join("")}</tbody></table>` : empty("To'lov yo'q")}`)}`;
+};
+
+V.products = () => `<h1>Mahsulotlar</h1>
+  ${card(`<h3>Yangi mahsulot</h3><form data-form="product" class="fgrid"><input type="hidden" name="nonce" value="${nc("product")}">
+  <label>Nomi<input name="name" id="pr-name" required maxlength="80"></label><label>Toifa<input name="cat" id="pr-cat" required maxlength="40"></label>
+  <label>Sotuv narxi<input name="price" id="pr-price" inputmode="numeric" required></label><label>Tannarx<input name="cost" id="pr-cost" inputmode="numeric" required></label>
+  <label>Qoldiq<input name="stock" id="pr-stock" type="number" min="0" value="1"></label><div><button type="submit">Qo'shish</button></div></form>`)}
+  ${card(`<table class="stack"><thead><tr><th>Nomi</th><th>Toifa</th><th class="num">Narx</th><th class="num">Tannarx</th><th class="num">Qoldiq</th></tr></thead><tbody>${S.products.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td class="num">${som(p.price)}</td><td class="num">${som(p.cost)}</td><td class="num ${p.stock <= 2 ? "t-warn" : ""}">${p.stock}</td></tr>`).join("")}</tbody></table>`)}`;
+
+V.kassa = () => {
+  const r = periodRange(ui.per, ui.from, ui.to), f = fin(S, r, testMode());
+  const TN = { advance: "Avans", payment: "To'lov", refund: "Qaytarish", expense: "Xarajat" };
+  const P = S.payments.filter((p) => !!p.is_test === testMode() && p.at >= r[0] && p.at < r[1] && match("pay", TN[p.type], p.note, p.category)).sort((a, b) => b.at - a.at);
+  const pg = pager("pay", P, 20);
+  return `<h1>Kassa: sof ${som(f.net)}</h1>${testSwitch()}${periodChips()}
+  <div class="grid">${K("Kirim", som(f.inflow), f.count + " ta yozuv (hammasi hisobda)")}${K("Qaytarish", som(f.refunds))}${K("Xarajat", som(f.expenses))}${K("Sof", som(f.net), "kirim − qaytarish − xarajat", "main")}</div>
+  ${card(`<h3>Xarajat qo'shish</h3><form data-form="expense" class="fgrid"><input type="hidden" name="nonce" value="${nc("expense")}">
+   <label>Summa (so'm)<input name="amount" id="exp-amount" inputmode="numeric" required></label>
+   <label>Toifa<select name="category" id="exp-cat">${["marketing", "transport", "ijara", "maosh", "xomashyo", "boshqa"].map((c) => `<option>${c}</option>`).join("")}</select></label>
+   <label>Izoh<input name="note" id="exp-note" maxlength="200"></label>
+   <label class="chk"><input type="checkbox" name="is_test" id="exp-test" style="width:22px;min-height:22px;flex:0 0 22px"> TEST xarajat</label><div><button type="submit">Xarajatni saqlash</button></div></form>`)}
+  ${card(`${search("pay", "Qidirish: tur, izoh, toifa")}${P.length ? `<table class="stack"><thead><tr><th>Sana</th><th>Turi</th><th>Toifa / buyurtma</th><th class="num">Summa</th></tr></thead><tbody>${pg.rows.map((p) => { const o = S.orders.find((x) => x.id === p.order_id); const neg = ["refund", "expense"].includes(p.type);
+    return `<tr><td>${fmtDT(p.at)}</td><td>${TN[p.type]} ${testTag(p.is_test)}</td><td>${o ? `<a href="#order-${o.id}">#${o.no}</a>` : esc(p.category)} <span class="note">${esc(p.note)}</span></td><td class="num ${neg ? "t-bad" : "t-ok"}">${neg ? "−" : "+"}${som(p.amount)}</td></tr>`; }).join("")}</tbody></table>${pg.html}` : empty("Bu davrda kassa harakati yo'q")}`)}`;
+};
+
+V.debts = () => {
+  const O = S.orders.filter((o) => !!o.is_test === testMode() && orderDebt(S, o) > 0).sort((a, b) => orderDebt(S, b) - orderDebt(S, a));
+  const tot = O.reduce((s, o) => s + orderDebt(S, o), 0);
+  return `<h1>Qarzdorlik: ${som(tot)}</h1>${testSwitch()}
+  ${card(O.length ? `<table class="stack"><thead><tr><th>Buyurtma</th><th>Mijoz</th><th>Holat</th><th class="num">Summa</th><th class="num">Qarz</th></tr></thead><tbody>${O.map((o) => `<tr><td><a href="#order-${o.id}">#${o.no}</a> ${testTag(o.is_test)}</td><td>${esc(custName(o.customer_id))}</td><td>${esc(OST[o.status])}</td><td class="num">${som(orderTotal(o))}</td><td class="num t-bad">${som(orderDebt(S, o))}</td></tr>`).join("")}</tbody></table>` : empty("Qarzdorlik yo'q"))}
+  <p class="note">Bekor qilingan buyurtma qarz hisoblanmaydi. Qarz = buyurtma summasi − (avans + to'lov − qaytarish).</p>`;
+};
+
+V.finance = () => {
+  const r = periodRange(ui.per, ui.from, ui.to), f = fin(S, r, testMode());
+  const rows = [["Sotuv qiymati (buyurtmalar)", f.sales], ["Avans", f.advance], ["To'lovlar", f.payment], ["Qaytarilgan mablag'", -f.refunds], ["Xarajat", -f.expenses], ["= Sof pul oqimi", f.net]];
+  const pl = [["Yetkazilgan buyurtmalar daromadi", f.revenue], ["Tannarx", -f.cogs], ["= Yalpi foyda", f.gross], ["Xarajatlar", -f.expenses], ["= Sof foyda", f.profit]];
+  const tb = (R) => `<table>${R.map(([l, v]) => `<tr><td style="${l.startsWith("=") ? "font-weight:800" : ""}">${l}</td><td class="num ${v < 0 ? "t-bad" : ""}" style="${l.startsWith("=") ? "font-weight:800" : ""}">${som(v)}</td></tr>`).join("")}</table>`;
+  return `<h1>Moliya hisoboti</h1>${testSwitch()}${periodChips()}
+  <div class="grid2">${card(`<h3>Pul oqimi (Cash Flow)</h3>${tb(rows)}`)}${card(`<h3>Foyda va zarar (P&amp;L)</h3>${tb(pl)}<p class="note">Foyda faqat yetkazilgan buyurtmalar bo'yicha tan olinadi. Avans foyda emas.</p>`)}</div>
+  <div class="grid">${K("Qarzdorlik", som(f.debt))}${K("Marketing xarajati", som(f.marketing))}${K("O'rtacha chek", f.avg === null ? "N/A" : som(f.avg))}${K("Konversiya", f.conv === null ? "N/A" : (f.conv * 100).toFixed(1) + "%")}</div>`;
+};
+
+V.agency = () => {
+  if (route === "task") return V.task();
+  if (route === "agent") return V.agent();
+  const parents = S.tasks.filter((t) => !t.parent).sort((a, b) => b.created - a.created);
+  return `<h1>AI marketing agentligi</h1><p>${modeTag()}</p>
+  ${card(`<h3>CEO AIga topshiriq</h3><form data-form="campaign"><input type="hidden" name="nonce" value="${nc("campaign")}">
+   <label>Topshiriq<textarea name="text" id="camp-text" rows="3" required>Ibrat Mebel uchun 30 kunlik marketing kampaniyasini tayyorla. Maqsad yangi mijozlar va mebel sotuvlarini oshirish. Minimal budjetdan foydalan.</textarea></label>
+   <label class="chk"><input type="checkbox" name="simFail" id="camp-fail" style="width:22px;min-height:22px;flex:0 0 22px"> SEO agentda timeout xatosini simulyatsiya qilish (qayta urinishni ko'rish uchun)</label>
+   <button type="submit">Yuborish</button></form>
+   <p class="note">Rejim: ${S.settings.mode === "demo" ? "matn agentlari mock (sintetik) natija beradi, xarajat $0." : "AI provayder yo'q: matn agentlari prompt paketi qaytaradi va BLOCKED bo'ladi. CEO va Analyst dasturiy ishlaydi."} Rejimni <a href="#settings">Sozlamalar</a>da o'zgartiring.</p>`)}
+  <h2>Agentlar</h2><div class="grid">${AGENTS.map((a) => { const [s, c] = agentState(a.code); const T = S.tasks.filter((t) => t.agent === a.code);
+    return `<a class="card agent" href="#agent-${a.code.toLowerCase()}"><div style="font-weight:800">${esc(a.name)}</div><div class="note">${esc(a.short)}</div><p style="margin:8px 0 4px">${tag(s, c)}</p><div class="note">${a.exec === "rule" ? "Dasturiy (haqiqiy hisob)" : "LLM agent"} · ${T.length} topshiriq</div></a>`; }).join("")}</div>
+  <h2>Kampaniyalar</h2>${parents.length ? parents.map(taskBlock).join("") : empty("Hali topshiriq yo'q. Yuqoridagi forma orqali CEO AIga topshiriq bering.")}`;
+};
+function taskBlock(p) {
+  const kids = S.tasks.filter((t) => t.parent === p.id);
+  return card(`<div class="row" style="justify-content:space-between"><a href="#task-${p.id}" style="font-weight:700;flex:3 1 240px">${esc(p.title)}</a>${tag(...TST[p.status])}</div>
+   ${p.status === "RUNNING" && !p.output ? `<div class="skel" style="margin:10px 0"></div>` : ""}
+   ${kids.length ? `<table class="stack" style="margin-top:8px"><thead><tr><th>Agent</th><th>Vazifa</th><th>Holat</th><th>Urinish</th></tr></thead><tbody>${kids.map((k) => `<tr><td>${esc(AG[k.agent].name)}</td><td><a href="#task-${k.id}">${esc(k.title)}</a>${k.blocked ? `<div class="note">Kutmoqda: ${esc(k.blocked)}</div>` : ""}</td><td>${tag(...TST[k.status])}${k.status === "RUNNING" ? `<div class="skel" style="margin-top:6px"></div>` : ""}</td><td>${k.attempts}/${k.max}</td></tr>`).join("")}</tbody></table>` : ""}
+   ${p.qa ? `<p class="note">CEO sifat nazorati: ${p.qa.checked} ta natija, ${p.qa.issues.length ? "muammolar: " + esc(p.qa.issues.join("; ")) : "muammo yo'q"}</p>` : ""}`);
+}
+function outHtml(t) {
+  const o = t.output; if (!o) return empty("Natija hali yo'q");
+  const syn = o.synthetic ? `<p>${tag("🧪 SINTETIK (mock): haqiqiy AI natijasi emas", "t-cl")}</p>` : t.agent === "ANALYST" || t.agent === "CEO" ? `<p>${tag("Dasturiy hisob (haqiqiy)", "t-ok")}</p>` : "";
+  if (o.system) return `${tag("Prompt paketi: AI provayder ulanmagan", "t-warn")}<h3>System</h3><pre>${esc(o.system)}</pre><h3>User</h3><pre>${esc(o.user)}</pre>`;
+  const rows = Object.entries(o).filter(([k]) => !["synthetic"].includes(k)).map(([k, v]) => {
+    const L = { summary: "Xulosa", audience: "Auditoriya", message: "Asosiy xabar", funnel: "Voronka", pillars: "Kontent ustunlari", cta: "CTA", variants: "Variantlar", reels: "Reels ssenariysi", calendar: "Kalendar", keywords: "Kalit so'zlar", maps: "Google Maps", product: "Mahsulot SEO", channels: "Kanallar", audiences: "Auditoriyalar", ab: "A/B test", budget: "Budjet", stop: "To'xtatish mezoni", kpi: "KPI", notes: "Izoh", plan: "Reja", variants2: "" }[k] || k;
+    let h;
+    if (Array.isArray(v)) h = v.length && typeof v[0] === "object" ? `<table class="stack"><thead><tr>${Object.keys(v[0]).map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${v.map((r) => `<tr>${Object.values(r).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<ul>${v.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    else if (v && typeof v === "object") h = `<table>${Object.entries(v).map(([a, b]) => `<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join("")}</table>`;
+    else h = `<p style="margin:4px 0">${esc(v)}</p>`;
+    return `<h3>${esc(L)}</h3>${h}`;
+  }).join("");
+  return syn + rows;
+}
+V.task = () => {
+  const t = S.tasks.find((x) => x.id === param); if (!t) return `<h1>Topshiriq topilmadi</h1><a href="#agency">← Agentlik</a>`;
+  const kids = S.tasks.filter((k) => k.parent === t.id);
+  return `<p><a href="${t.parent ? "#task-" + t.parent : "#agency"}">← Orqaga</a></p><h1>${esc(t.title)}</h1>
+  <p>${tag(AG[t.agent].name, "t-teal")} ${tag(...TST[t.status])} ${t.is_test ? tag("TEST topshiriq", "test") : ""} <span class="note">urinish ${t.attempts}/${t.max}${t.duration ? " · " + (t.duration / 1000).toFixed(1) + " s" : ""} · xarajat $0</span></p>
+  ${t.error ? `<p class="t-bad">${esc(t.error)}</p>` : ""}
+  ${t.status === "AWAITING_APPROVAL" ? approveBox(t) : ""}
+  ${["FAILED", "BLOCKED", "REJECTED", "CANCELLED"].includes(t.status) ? `<p><button data-act="task-restart" data-id="${t.id}">Qayta ishga tushirish</button></p>` : ""}
+  ${t.decision ? `<p class="note">Boss qarori: ${t.decision.ok ? "tasdiqlandi" : "rad etildi"} ${fmtDT(t.decision.at)} ${esc(t.decision.reason)}</p>` : ""}
+  ${kids.length ? taskBlock(t) : ""}
+  ${card(`<h3>Natija</h3>${outHtml(t)}`)}`;
+};
+const approveBox = (t) => `<div class="card"><b>Boss qarori kerak</b><div class="row" style="margin-top:8px"><input id="rej-${t.id}" placeholder="Rad etish sababi" aria-label="Rad etish sababi"><button data-act="task-ok" data-id="${t.id}">Tasdiqlash</button><button class="red" data-act="task-no" data-id="${t.id}">Rad etish</button></div></div>`;
+V.agent = () => {
+  const a = AG[param.toUpperCase()]; if (!a) return `<h1>Agent topilmadi</h1>`;
+  const T = S.tasks.filter((t) => t.agent === a.code).sort((x, y) => y.created - x.created), st = S.agents[a.code];
+  const ok = T.filter((t) => FINAL_OK.includes(t.status) || t.status === "AWAITING_APPROVAL").length, fail = T.filter((t) => t.status === "FAILED").length;
+  const durs = T.filter((t) => t.duration).map((t) => t.duration);
+  const [s, c] = agentState(a.code);
+  const kb = { CEO: ["Kompaniya qoidalari", "Agentlar ro'yxati va vakolatlari", "Sifat nazorati qoidalari"], ANALYST: ["CRM: lidlar, mijozlar, buyurtmalar", "Kassa va moliya", "KPI formulalari"] }[a.code] || ["Mahsulotlar katalogi (" + S.products.length + " ta, tasdiqlangan narxlar)", "Brend qoidalari va taqiqlar", "Oldingi tasdiqlangan natijalar"];
+  return `<p><a href="#agency">← Agentlik</a></p><h1>${esc(a.name)}</h1><p>${tag(s, c)} <span class="note">${esc(a.id)} · ${a.exec === "rule" ? "dasturiy ijrochi" : "LLM ijrochi"} · ${a.approval ? "natija Boss tasdig'ida" : "tasdiqsiz"}</span></p>
+  <div class="grid">${K("Topshiriqlar", T.length)}${K("Muvaffaqiyatli", ok)}${K("Xato", fail)}${K("O'rtacha vaqt", durs.length ? (durs.reduce((x, y) => x + y, 0) / durs.length / 1000).toFixed(1) + " s" : "N/A")}${K("Xarajat", "$0", "mock / dasturiy")}</div>
+  <div class="row" style="margin:10px 0"><button data-act="agent-pause" data-id="${a.code}" class="${st.paused ? "" : "ghost"}">${st.paused ? "Faollashtirish" : "Pauza"}</button>${T.find((t) => ["FAILED", "BLOCKED"].includes(t.status)) ? `<button data-act="task-restart" data-id="${T.find((t) => ["FAILED", "BLOCKED"].includes(t.status)).id}">Oxirgi xatoni qayta ishga tushirish</button>` : ""}</div>
+  <div class="grid2">${card(`<h3>Rol va vakolatlar</h3><p>${esc(a.short)}</p><ul>${a.resp.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`)}${card(`<h3>Bilimlar bazasi</h3><ul>${kb.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`)}</div>
+  ${card(`<h3>System prompt</h3><pre>${esc(a.prompt)}</pre>`)}
+  ${card(`<h3>Topshiriqlar va ish tarixi</h3>${T.length ? `<table class="stack"><thead><tr><th>Sana</th><th>Vazifa</th><th>Holat</th></tr></thead><tbody>${T.map((t) => `<tr><td>${fmtDT(t.created)}</td><td><a href="#task-${t.id}">${esc(t.title)}</a></td><td>${tag(...TST[t.status])}</td></tr>`).join("")}</tbody></table>` : empty("Topshiriq yo'q")}`)}
+  ${card(`<h3>Xatolar jurnali</h3>${st.errors.length ? `<table class="stack"><thead><tr><th>Vaqt</th><th>Xato</th></tr></thead><tbody>${st.errors.slice(0, 20).map((e) => `<tr><td>${fmtDT(e.at)}</td><td>${esc(e.msg)}</td></tr>`).join("")}</tbody></table>` : empty("Xato yo'q")}`)}`;
+};
+
+V.content = () => {
+  const F = ui.cfilter;
+  const C = S.contents.filter((k) => (F === "all" ? !["READY"].includes(k.status) || true : F === "archive" ? k.status === "READY" : k.status === F)).filter((k) => match("cnt", k.title, k.channel, k.text)).sort((a, b) => a.date.localeCompare(b.date));
+  const pg = pager("cnt", C, 10);
+  const byDate = {}; S.contents.forEach((k) => (byDate[k.date] = (byDate[k.date] || 0) + 1));
+  const cal = Object.keys(byDate).sort().slice(0, 30);
+  return `<h1>Kontent zavod</h1><p class="note">Bosqichlar: ${CST.map((s) => CSTN[s]).join(" → ")}. Tashqi nashr ulanmagan, shuning uchun "Nashr" holati qo'yilmaydi.</p>
+  ${card(`<h3>Kontent-reja yaratish</h3><form data-form="plan" class="fgrid"><label>Davr<select name="days" id="plan-days"><option value="1">Kunlik (1 kun)</option><option value="7" selected>7 kun</option><option value="30">30 kun</option></select></label>
+   <label>Kanal<select name="channel" id="plan-ch"><option value="aralash">Aralash</option>${CHANNELS.map((c) => `<option>${c}</option>`).join("")}</select></label><div><button type="submit">Reja yaratish</button></div></form>
+   <p class="note">Shablon asosida (LOCAL RULE-BASED, AI'siz). SMM agent kalendari ham shu yerga tushadi.</p>`)}
+  ${cal.length ? card(`<h3>Kalendar</h3><div class="chips">${cal.map((d) => `<span class="chip">${d.slice(8)}.${d.slice(5, 7)} · ${byDate[d]}</span>`).join("")}</div>`) : ""}
+  <div class="chips">${[["all", "Hammasi"], ...CST.slice(0, 7).map((s) => [s, CSTN[s]]), ["archive", "Arxiv (tayyor)"]].map(([k, t]) => `<button class="chip ${F === k ? "on" : ""}" data-cf="${k}">${t}</button>`).join("")}</div>
+  ${search("cnt", "Qidirish: mavzu, kanal, matn")}
+  ${C.length ? pg.rows.map((k) => card(`<div class="row" style="justify-content:space-between"><b style="flex:3 1 220px">${esc(k.title)}</b>${tag(CSTN[k.status], k.status === "READY" ? "t-ok" : k.status === "APPROVAL" ? "t-warn" : "t-teal")}</div>
+    <div class="note">${k.date.split("-").reverse().join(".")} · ${esc(k.channel)} ${k.synthetic ? "· 🧪 SMM mock" : ""}</div>
+    <div class="steps" style="margin:8px 0">${CST.map((s) => `<span class="${CST.indexOf(s) <= CST.indexOf(k.status) ? "on" : ""}">${CSTN[s]}</span>`).join("")}</div>
+    <label>Matn<textarea id="ct-${k.id}" rows="3" ${["APPROVAL", "READY"].includes(k.status) ? "readonly" : ""}>${esc(k.text)}</textarea></label>
+    ${k.issues.length ? `<p class="t-bad">Bloklandi: ${esc(k.issues.join("; "))}</p>` : ""}
+    <div class="row">${!["APPROVAL", "READY"].includes(k.status) ? `<button class="ghost" data-act="ct-save" data-id="${k.id}">Saqlash</button><button data-act="ct-next" data-id="${k.id}">Keyingi bosqich →</button>` : ""}
+    ${k.status === "APPROVAL" ? `<input id="crej-${k.id}" placeholder="Rad etish sababi" aria-label="Rad etish sababi"><button data-act="ct-ok" data-id="${k.id}">Tasdiqlash</button><button class="red" data-act="ct-no" data-id="${k.id}">Rad etish</button>` : ""}
+    ${k.status === "READY" ? `<button disabled title="Tashqi platforma ulanmagan">Nashr qilish (o'chirilgan)</button>` : ""}</div>`)).join("") + pg.html : empty("Kontent yo'q. Reja yarating yoki CEO AIga kampaniya topshiring.")}`;
+};
+
+V.approvals = () => {
+  const T = S.tasks.filter((t) => t.status === "AWAITING_APPROVAL"), C = S.contents.filter((k) => k.status === "APPROVAL");
+  const done = S.tasks.filter((t) => t.decision).sort((a, b) => b.decision.at - a.decision.at).slice(0, 10);
+  return `<h1>Tasdiqlash markazi: ${T.length + C.length} ta kutmoqda</h1>
+  ${T.map((t) => card(`<div class="row" style="justify-content:space-between"><b style="flex:3 1 220px">${esc(AG[t.agent].name)}: ${esc(t.title)}</b>${t.output?.synthetic ? tag("🧪 SINTETIK", "t-cl") : ""}</div><p class="note">${esc(t.output?.summary || "")}</p><a href="#task-${t.id}">Natijani ko'rish</a>${approveBox(t)}`)).join("")}
+  ${C.map((k) => card(`<b>Kontent: ${esc(k.title)}</b><p class="note">${esc(k.channel)} · ${k.date}</p><pre>${esc(k.text)}</pre><div class="row"><input id="crej-${k.id}" placeholder="Rad etish sababi" aria-label="Rad etish sababi"><button data-act="ct-ok" data-id="${k.id}">Tasdiqlash</button><button class="red" data-act="ct-no" data-id="${k.id}">Rad etish</button></div>`)).join("")}
+  ${!T.length && !C.length ? empty("Tasdiq kutayotgan narsa yo'q") : ""}
+  ${done.length ? card(`<h3>Oxirgi qarorlar</h3><table class="stack"><thead><tr><th>Vaqt</th><th>Topshiriq</th><th>Qaror</th></tr></thead><tbody>${done.map((t) => `<tr><td>${fmtDT(t.decision.at)}</td><td>${esc(AG[t.agent].name)}: ${esc(t.title)}</td><td>${t.decision.ok ? tag("Tasdiqlandi", "t-ok") : tag("Rad etildi", "t-bad")} ${esc(t.decision.reason)}</td></tr>`).join("")}</tbody></table>`) : ""}`;
+};
+
+V.audit = () => {
+  const A = S.audit.filter((a) => match("aud", a.actor, a.action, a.detail));
+  const pg = pager("aud", A, 25);
+  return `<h1>Audit jurnali</h1>${card(`${search("aud", "Qidirish: kim, amal, tafsilot")}<p class="note">${A.length} ta yozuv</p>
+  ${A.length ? `<table class="stack"><thead><tr><th>Vaqt</th><th>Kim</th><th>Amal</th><th>Tafsilot</th></tr></thead><tbody>${pg.rows.map((a) => `<tr><td>${fmtDT(a.at)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join("")}</tbody></table>${pg.html}` : empty("Yozuv yo'q")}`)}`;
+};
+
+V.integrations = () => {
+  const cls = { CONNECTED: "t-ok", "NOT CONFIGURED": "t-mute", DISABLED: "t-warn", ERROR: "t-bad", "MOCK ONLY": "t-cl" };
+  return `<h1>Integratsiyalar markazi</h1><p class="note">Bu demo hech qaysi tashqi xizmatga ulanmaydi. Pullik integratsiyalar Boss tasdig'isiz yoqilmaydi; kalitlar faqat serverda saqlanadi.</p>
+  ${card(`<table class="stack"><thead><tr><th>Xizmat</th><th>Holat</th><th>Izoh</th><th>Oxirgi tekshiruv</th><th></th></tr></thead><tbody>${Object.entries(S.integ).map(([n, i]) => `<tr><td><b>${esc(n)}</b></td><td>${tag(i.status, cls[i.status])}</td><td>${esc(i.note)}</td><td>${i.last ? fmtDT(i.last) + " · " + esc(i.result) : "—"}</td><td><button class="ghost" data-act="integ-check" data-id="${esc(n)}">Tekshirish</button></td></tr>`).join("")}</tbody></table>`)}`;
+};
+
+function tgReply(cmd, allowed) {
+  if (!allowed) return "⛔ Ruxsat yo'q. Bu bot faqat ro'yxatdan o'tgan xodimlar uchun.";
+  const today = fin(S, periodRange("today"), false), month = fin(S, periodRange("month"), false);
+  const c = cmd.trim().split(/\s+/)[0].toLowerCase();
+  const R = {
+    "/start": "Assalomu alaykum, Boss. /help — buyruqlar ro'yxati.",
+    "/help": "/dashboard /sales /finance /profit /debts /leads /orders /marketing /agents /tasks /report /approve <id> /reject <id> <sabab>",
+    "/dashboard": `Bugun: tushum ${som(today.inflow)}, sof ${som(today.net)}\nOy: sotuv ${som(month.sales)}, sof ${som(month.net)}\nQarzdorlik: ${som(month.debt)}`,
+    "/sales": `Oy sotuvi: ${som(month.sales)} (${month.orders} ta buyurtma), o'rtacha chek ${month.avg === null ? "N/A" : som(month.avg)}`,
+    "/finance": `Oy: kirim ${som(month.inflow)}, qaytarish ${som(month.refunds)}, xarajat ${som(month.expenses)}, sof ${som(month.net)}`,
+    "/profit": `Oy: yalpi foyda ${som(month.gross)}, sof foyda ${som(month.profit)}`,
+    "/debts": `Qarzdorlik: ${som(month.debt)}`,
+    "/leads": `Oy: ${month.leads} lid, ${month.won} mijozga aylandi`,
+    "/orders": `Oy: ${month.orders} buyurtma`,
+    "/marketing": `Marketing xarajati (oy): ${som(month.marketing)}`,
+    "/agents": AGENTS.map((a) => a.name + ": " + agentState(a.code)[0]).join("\n"),
+    "/tasks": S.tasks.filter((t) => !["DONE", "APPROVED", "CANCELLED"].includes(t.status)).slice(0, 10).map((t) => t.id + " " + AG[t.agent].name + ": " + TST[t.status][0]).join("\n") || "Ochiq topshiriq yo'q",
+    "/report": buildReport("daily"),
+  };
+  if (c === "/approve" || c === "/reject") {
+    const [, id, ...rest] = cmd.trim().split(/\s+/); const t = S.tasks.find((x) => x.id === id);
+    if (!t || t.status !== "AWAITING_APPROVAL") return "Topshiriq topilmadi yoki tasdiq kutmayapti. /tasks";
+    decide(id, c === "/approve", rest.join(" ") || (c === "/reject" ? "" : undefined));
+    return t.status === "AWAITING_APPROVAL" ? "Rad etish uchun sabab yozing: /reject <id> <sabab>" : "Bajarildi: " + TST[t.status][0];
+  }
+  return R[c] || "Noma'lum buyruq. /help";
+}
+V.telegram = () => `<h1>Telegram boshqaruv markazi</h1><p class="note">Simulyator: javob shu yerda ko'rsatiladi, haqiqiy Telegramga hech narsa yuborilmaydi. Ruxsat foydalanuvchi ID orqali tekshiriladi.</p>
+  ${card(`<div class="row"><label>Kim yozyapti<select id="tg-user"><option value="1001">Boss (ID 1001, ruxsat bor)</option><option value="5555">Notanish (ID 5555)</option></select></label></div>
+  <div class="chat" id="chat">${S.tg.map((m) => `<div class="${m.me ? "me" : ""}">${esc(m.t)}</div>`).join("") || `<div>/help yozib ko'ring</div>`}</div>
+  <form data-form="tg" class="row" style="margin-top:8px"><input name="cmd" id="tg-cmd" placeholder="/dashboard" autocomplete="off" aria-label="Buyruq"><button type="submit">Yuborish</button></form>
+  <div class="chips" style="margin-top:8px">${["/dashboard", "/sales", "/finance", "/profit", "/debts", "/leads", "/orders", "/marketing", "/agents", "/tasks", "/report", "/help"].map((c) => `<button class="chip" data-tg="${c}">${c}</button>`).join("")}</div>`)}`;
+
+function buildReport(kind) {
+  const r = { daily: periodRange("yesterday"), evening: periodRange("today"), weekly: periodRange("d7"), monthly: periodRange("prev") }[kind];
+  const f = fin(S, r, false), name = { daily: "Kunlik hisobot (kecha)", evening: "Kechki hisobot (bugun)", weekly: "Haftalik hisobot (7 kun)", monthly: "Oylik hisobot (o'tgan oy)" }[kind];
+  const pend = pendingCount(), failed = S.tasks.filter((t) => t.status === "FAILED").length;
+  return `${name}\nSotuv: ${som(f.sales)} (${f.orders} buyurtma)\nTushum: ${som(f.inflow)}\nQaytarish: ${som(f.refunds)}\nXarajat: ${som(f.expenses)}\nSof pul oqimi: ${som(f.net)}\nYalpi foyda: ${som(f.gross)} · Sof foyda: ${som(f.profit)}\nQarzdorlik: ${som(f.debt)}\nLidlar: ${f.leads}, konversiya ${f.conv === null ? "N/A" : (f.conv * 100).toFixed(1) + "%"}\nMarketing xarajati: ${som(f.marketing)}\nAgentlar: ${S.tasks.filter((t) => FINAL_OK.includes(t.status)).length} bajarilgan, ${failed} xato\nTasdiq kutmoqda: ${pend}\nTavsiya: ${f.debt ? "qarzdorlarga qo'ng'iroq rejasini tuzing" : "qarzdorlik yo'q"}${f.marketing ? "" : "; marketing xarajatlarini kiritib boring (CAC hisoblash uchun)"}`;
+}
+V.reports = () => `<h1>Avtomatik hisobotlar</h1><p class="note">Jadval Asia/Tashkent bo'yicha. Tashqi yuborish alohida tasdiqqacha o'chirilgan.</p>
+  <div class="grid2">${[["daily", "Har kuni 08:00"], ["evening", "Har kuni 21:00"], ["weekly", "Dushanba 08:00"], ["monthly", "Oyning 1-kuni 08:00"]].map(([k, w]) => card(`<div class="row" style="justify-content:space-between"><b>${w}</b>${tag("Yuborish o'chirilgan", "t-warn")}</div><pre>${esc(buildReport(k))}</pre>`)).join("")}</div>`;
+
+/* ============ Brauzer ichidagi moliyaviy testlar ============ */
+function runTests() {
+  const R = [], T = (name, ok, got) => R.push({ name, ok: !!ok, got });
+  const base = (now) => { const X = seed(now); X.payments = []; X.orders = []; X.leads = []; X.customers = []; X.idem = {}; return X; };
+  const now = Date.now(), X = base(now), all = [0, 9e15];
+  const c = { id: "c1", name: "A", phone: "1", is_test: false, created: now }; X.customers.push(c);
+  const p0 = X.products[0];
+  const o = createOrder(X, { customer_id: "c1", items: [{ product_id: p0.id, qty: 1 }] }).o;
+  addPayment(X, { order_id: o.id, type: "advance", amount: 1000000 });
+  addPayment(X, { order_id: o.id, type: "refund", amount: 200000 });
+  addPayment(X, { type: "expense", amount: 100000, category: "transport" });
+  const tc = { id: "c2", name: "T", phone: "2", is_test: true, created: now }; X.customers.push(tc);
+  const to = createOrder(X, { customer_id: "c2", items: [{ product_id: p0.id, qty: 7 }] }).o;
+  addPayment(X, { order_id: to.id, type: "advance", amount: 50000000, is_test: false });
+  T("TEST 01: sof pul oqimi = 700 000 (TEST 50 mln avans kirmaydi)", fin(X, all, false).net === 700000, som(fin(X, all, false).net));
+  T("TEST 01: TEST avans faqat TEST ko'rinishida", fin(X, all, true).net === 50000000, som(fin(X, all, true).net));
+  // TEST 02
+  const Y = base(now); const l = { id: "l1", name: "TEST", phone: "9", is_test: true, stage: "new", created: now }; Y.leads.push(l);
+  Y.customers.push({ id: "rc", name: "Real", phone: "9", is_test: false, created: now });
+  const cc = winLead(Y, l); const before = fin(Y, all, false);
+  const yo = createOrder(Y, { customer_id: cc.id, items: [{ product_id: Y.products[0].id, qty: 1 }] }).o; addPayment(Y, { order_id: yo.id, type: "advance", amount: 400000 });
+  T("TEST 02: TEST lid real mijozga ulanmadi (bir xil telefon bo'lsa ham)", cc.id !== "rc" && cc.is_test, cc.is_test ? "TEST mijoz yaratildi" : "real mijozga ulandi");
+  T("TEST 02: TEST buyurtma va avans realga ta'sir qilmadi", fin(Y, all, false).net === before.net && yo.is_test && fin(Y, all, true).net === 400000, som(fin(Y, all, false).net));
+  // TEST 03: 502 ta to'lov
+  const Z = base(now); Z.customers.push({ id: "z", name: "Z", phone: "3", is_test: false, created: now });
+  const zo = createOrder(Z, { customer_id: "z", items: [{ product_id: Z.products[2].id, qty: 1 }] }).o;
+  for (let i = 0; i < 501; i++) addPayment(Z, { order_id: zo.id, type: "payment", amount: 1000 });
+  addPayment(Z, { order_id: zo.id, type: "payment", amount: 9000 });
+  T("TEST 03: 502 ta to'lov = 510 000 (limit yo'q)", fin(Z, all, false).inflow === 510000 && fin(Z, all, false).count === 502, som(fin(Z, all, false).inflow) + ", " + fin(Z, all, false).count + " ta");
+  // TEST 04: chegaralar
+  const W = base(now); W.customers.push({ id: "w", name: "W", phone: "4", is_test: false, created: now });
+  const wo = createOrder(W, { customer_id: "w", items: [{ product_id: W.products[1].id, qty: 1 }] }).o;
+  const at = (s) => Date.parse(s);
+  addPayment(W, { order_id: wo.id, type: "advance", amount: 1000, at: at("2026-01-31T18:59:59Z") }); // Toshkent: 31.01 23:59:59
+  addPayment(W, { order_id: wo.id, type: "payment", amount: 2000, at: at("2026-01-31T19:00:00Z") }); // Toshkent: 01.02 00:00
+  addPayment(W, { order_id: wo.id, type: "payment", amount: 4000, at: at("2025-12-31T19:00:00Z") }); // Toshkent: 01.01.2026
+  const jan = [dayStart("2026-01-01"), dayStart("2026-02-01")];
+  T("TEST 04: oy oxiri 23:59:59 yanvarda, 00:00 fevralda (Asia/Tashkent)", fin(W, jan, false).inflow === 5000, som(fin(W, jan, false).inflow));
+  T("TEST 04: yil boshi 01.01 00:00 Toshkent 2026-yilga tushadi", fin(W, [dayStart("2026-01-01"), dayStart("2027-01-01")], false).inflow === 7000, som(fin(W, [dayStart("2026-01-01"), dayStart("2027-01-01")], false).inflow));
+  T("TEST 04: kun oxiri 31.01 kuniga faqat 1 000", fin(W, [dayStart("2026-01-31"), dayStart("2026-02-01")], false).inflow === 1000, som(fin(W, [dayStart("2026-01-31"), dayStart("2026-02-01")], false).inflow));
+  T("TEST 04: qisman to'lovdan keyin qarz to'g'ri", orderDebt(W, wo) === orderTotal(wo) - 7000, som(orderDebt(W, wo)));
+  const over = addPayment(W, { order_id: wo.id, type: "payment", amount: orderDebt(W, wo) + 1 });
+  T("TEST 04: ortiqcha to'lov rad etildi", !over.ok, over.err);
+  const ref = addPayment(W, { order_id: wo.id, type: "refund", amount: 8000 });
+  T("TEST 04: to'langandan ko'p qaytarish rad etildi", !ref.ok, ref.err);
+  const n = "dup1"; const a1 = addPayment(W, { order_id: wo.id, type: "payment", amount: 500, nonce: n }), a2 = addPayment(W, { order_id: wo.id, type: "payment", amount: 500, nonce: n });
+  T("TEST 04: takroriy so'rov bitta yozuv yaratadi", a1.ok && !a2.ok && a2.dup, a2.err);
+  const cnt = W.payments.length; const r1 = addPayment(W, { order_id: wo.id, type: "payment", amount: orderDebt(W, wo), nonce: "c1" }), r2 = addPayment(W, { order_id: wo.id, type: "payment", amount: orderDebt(W, wo) || 1, nonce: "c2" });
+  T("TEST 04: ketma-ket ikki to'liq to'lov: ikkinchisi rad etildi (qarz 0)", r1.ok && !r2.ok && W.payments.length === cnt + 1 && orderDebt(W, wo) === 0, r2.err);
+  wo.status = "cancelled";
+  T("TEST 04: bekor qilingan buyurtma qarzga kirmaydi", fin(W, all, false).debt === 0, som(fin(W, all, false).debt));
+  const cp = addPayment(W, { order_id: wo.id, type: "payment", amount: 1 });
+  T("TEST 04: bekor qilingan buyurtmaga to'lov rad etildi", !cp.ok, cp.err);
+  T("TEST 04: sotuv qiymatiga bekor qilingan kirmaydi", fin(W, all, false).sales === 0, som(fin(W, all, false).sales));
+  const V2 = base(now); V2.customers.push({ id: "v", name: "V", phone: "5", is_test: false, created: now });
+  const vo = createOrder(V2, { customer_id: "v", items: [{ product_id: V2.products[0].id, qty: 2 }] }).o; vo.status = "delivered"; vo.delivered_at = now;
+  addPayment(V2, { type: "expense", amount: 300000 });
+  T("TEST 04: yalpi foyda = daromad − tannarx", fin(V2, all, false).gross === 2 * (p0.price - p0.cost), som(fin(V2, all, false).gross));
+  T("TEST 04: sof foyda = yalpi − xarajat; pul oqimidan alohida", fin(V2, all, false).profit === 2 * (p0.price - p0.cost) - 300000 && fin(V2, all, false).net === -300000, som(fin(V2, all, false).profit) + " / oqim " + som(fin(V2, all, false).net));
+  T("QC: tasdiqlanmagan narx va chegirma bloklanadi", qc("Divan 5 000 000 so'm, 30% chegirma").length === 2, qc("Divan 5 000 000 so'm, 30% chegirma").join("; "));
+  T("QC: ichki moliyaviy hisobot (Analyst) narx deb bloklanmaydi", qc("Kassa 800 000 so'm", { internal: true }).length === 0, "ok");
+  return R;
+}
+V.tests = () => { const R = runTests(), pass = R.filter((r) => r.ok).length;
+  return `<h1>Moliyaviy testlar: ${pass}/${R.length} PASS</h1><p class="note">Har ochilganda alohida (izolyatsiyalangan) ma'lumot to'plamida qayta hisoblanadi. Sizning demo ma'lumotlaringizga tegmaydi.</p>
+  ${card(`<table class="stack" id="tests"><thead><tr><th>Test</th><th>Natija</th><th>Qiymat</th></tr></thead><tbody>${R.map((r) => `<tr data-ok="${r.ok}"><td>${esc(r.name)}</td><td>${r.ok ? tag("PASS", "t-ok") : tag("FAIL", "t-bad")}</td><td>${esc(r.got)}</td></tr>`).join("")}</tbody></table>`)}`; };
+
+V.settings = () => `<h1>Sozlamalar</h1>
+  ${card(`<h3>AI ishlash rejimi</h3><div class="chips">${[["demo", "DEMO MODE (mock)"], ["local", "LOCAL RULE-BASED (AI'siz)"]].map(([k, t]) => `<button class="chip ${S.settings.mode === k ? "on" : ""}" data-mode="${k}">${t}</button>`).join("")}<button class="chip" disabled title="AI provayder kaliti va budjet tasdig'i kerak">LIVE AI (sozlanmagan)</button></div>
+  <p class="note">DEMO: matn agentlari sintetik natija beradi. LOCAL: CEO va Analyst dasturiy ishlaydi, matn agentlari prompt paketi qaytaradi. LIVE: AI kaliti va oylik limit Boss tasdig'idan keyin.</p>`)}
+  ${card(`<h3>Demo ma'lumotlari</h3><p>Barcha qo'shilgan yozuvlar o'chadi va boshlang'ich sintetik holat tiklanadi.</p><button class="red" data-act="reset">Demo ma'lumotlarini qayta tiklash</button>`)}
+  ${card(`<h3>Bu demo haqida</h3><p>Barcha ism va telefonlar sintetik. Haqiqiy tizim (mebel-crm) bilan bir xil qoidalar: TEST/REAL ajratish, to'lov qarzdan oshmasligi, takroriy so'rov himoyasi, sifat nazorati, Boss tasdig'i. Saqlash: faqat shu brauzer (localStorage).</p>`)}`;
+
+V.more = () => `<h1>Menyu</h1>` + NAV.map(([g, items]) => card(`<h3>${g}</h3><div class="row">${items.map(([h, t]) => `<a class="btn" style="text-align:center" href="#${h}">${t}</a>`).join("")}</div>`)).join("");
+
+function render() {
+  navHtml();
+  const r = route === "order" ? "orders" : route === "task" || route === "agent" ? "agency" : route;
+  const fn = ui.menu ? V.more : V[r] || V.dashboard;
+  const ae = document.activeElement, aid = ae && ae.id, pos = ae && ae.selectionStart;
+  const keep = {}; document.querySelectorAll("main input[id],main textarea[id],main select[id]").forEach((e) => { if (e.type !== "hidden" && e.type !== "search" && !e.id.startsWith("ct-") && e.dataset.dirty) keep[e.id] = e.type === "checkbox" ? e.checked : e.value; });
+  $("#main").innerHTML = fn();
+  for (const [id, v] of Object.entries(keep)) { const e = document.getElementById(id); if (e) { if (e.type === "checkbox") e.checked = v; else e.value = v; e.dataset.dirty = 1; } }
+  if (aid) { const e = document.getElementById(aid); if (e && e !== document.body) { e.focus(); try { if (pos != null) e.setSelectionRange(pos, pos); } catch (x) {} } }
+  const ch = $("#chat"); if (ch) ch.scrollTop = ch.scrollHeight;
+}
+function toast(m, err) { const d = document.createElement("div"); d.textContent = m; if (err) d.className = "err"; $("#toast").append(d); setTimeout(() => d.remove(), 3500); }
+function ask(text) { return new Promise((res) => { const d = $("#dlg"); $("#dlgt").textContent = text; d.returnValue = ""; d.showModal(); d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }); }); }
+const done = (msg) => { save(); render(); toast(msg); };
+
+document.addEventListener("input", (e) => { if (e.target.dataset.q !== undefined) { ui.q[e.target.dataset.q] = e.target.value; ui.page[e.target.dataset.q] = 0; render(); } else if (e.target.id) e.target.dataset.dirty = 1; });
+document.addEventListener("change", (e) => {
+  if (e.target.id === "testview") { S.settings.test = e.target.checked; save(); render(); }
+  if (e.target.id === "pfrom" || e.target.id === "pto") { ui[e.target.id === "pfrom" ? "from" : "to"] = e.target.value; render(); }
+});
+const lastSig = { k: "", at: 0 };
+document.addEventListener("submit", (e) => {
+  const f = e.target; if (!f.dataset.form) return; e.preventDefault();
+  const d = Object.fromEntries(new FormData(f)); let r;
+  const sig = f.dataset.form + JSON.stringify({ ...d, nonce: 0 });
+  if (f.dataset.form !== "tg" && f.dataset.form !== "plan" && lastSig.k === sig && Date.now() - lastSig.at < 3000) return toast("Takroriy so'rov: bir xil ma'lumot hozirgina yuborildi", true);
+  const ok = () => { lastSig.k = sig; lastSig.at = Date.now(); delete NC[f.dataset.form]; f.querySelectorAll("[data-dirty]").forEach((x) => delete x.dataset.dirty); };
+  switch (f.dataset.form) {
+    case "lead": {
+      if (S.idem[d.nonce]) return toast("Takroriy so'rov e'tiborsiz qoldirildi", true);
+      if (!d.name.trim() || d.phone.replace(/\D/g, "").length < 7) return toast("Ism va to'g'ri telefon kiriting", true);
+      const l = { id: uid("l"), name: d.name.trim(), phone: d.phone.trim(), source: d.source, interest: d.interest, stage: "new", is_test: !!d.is_test, customer_id: null, created: Date.now() };
+      ok(); S.leads.push(l); S.idem[d.nonce] = l.id; log("Boss", "Lid qo'shildi", l.name + (l.is_test ? " (TEST)" : "")); f.reset(); return done("Lid qo'shildi"); }
+    case "customer": {
+      if (S.idem[d.nonce]) return toast("Takroriy so'rov e'tiborsiz qoldirildi", true);
+      if (!d.name.trim() || d.phone.replace(/\D/g, "").length < 7) return toast("Ism va to'g'ri telefon kiriting", true);
+      if (S.customers.some((c) => c.phone === d.phone.trim() && !!c.is_test === !!d.is_test)) return toast("Bu telefon bilan mijoz bor (dublikat)", true);
+      const c = { id: uid("c"), name: d.name.trim(), phone: d.phone.trim(), is_test: !!d.is_test, created: Date.now() };
+      ok(); S.customers.push(c); S.idem[d.nonce] = c.id; log("Boss", "Mijoz yaratildi", c.name + (c.is_test ? " (TEST)" : "")); return done("Mijoz yaratildi"); }
+    case "order": {
+      r = createOrder(S, { customer_id: d.customer_id, discount: d.discount, nonce: d.nonce, items: S.products.map((p) => ({ product_id: p.id, qty: Number(d["q_" + p.id]) || 0 })) });
+      if (!r.ok) return toast(r.err, true);
+      r.o.items.forEach((i) => { const p = S.products.find((x) => x.id === i.product_id); p.stock = Math.max(0, p.stock - i.qty); });
+      ok(); ui.preCust = null; log("Boss", "Buyurtma yaratildi", "#" + r.o.no + " " + som(orderTotal(r.o)) + (r.o.is_test ? " (TEST)" : "")); save(); toast("Buyurtma #" + r.o.no + " yaratildi"); return go("order-" + r.o.id); }
+    case "pay": case "expense": {
+      r = addPayment(S, { ...d, type: f.dataset.form === "expense" ? "expense" : d.type, is_test: !!d.is_test });
+      if (!r.ok) return toast(r.err, true);
+      ok(); log("Boss", { advance: "Avans kiritildi", payment: "To'lov kiritildi", refund: "Qaytarish kiritildi", expense: "Xarajat qo'shildi" }[r.p.type], som(r.p.amount) + (r.p.is_test ? " (TEST)" : "") + (r.p.note ? " · " + r.p.note : ""));
+      return done("Saqlandi: " + som(r.p.amount)); }
+    case "product": {
+      if (S.idem[d.nonce]) return;
+      const price = Number(String(d.price).replace(/\s/g, "")), cost = Number(String(d.cost).replace(/\s/g, ""));
+      if (!d.name.trim() || !Number.isInteger(price) || price <= 0 || !Number.isInteger(cost) || cost < 0) return toast("Nom va butun narxlarni kiriting", true);
+      ok(); S.products.push({ id: uid("p"), name: d.name.trim(), cat: d.cat.trim(), price, cost, stock: Math.max(0, Number(d.stock) || 0) }); S.idem[d.nonce] = 1;
+      log("Boss", "Mahsulot qo'shildi", d.name); return done("Mahsulot qo'shildi"); }
+    case "campaign": {
+      r = submitCampaign({ text: d.text, nonce: d.nonce, simFail: !!d.simFail }); if (!r.ok) return toast(r.err, true);
+      ok(); save(); toast("CEO AI topshiriqni qabul qildi"); return go("task-" + r.t.id); }
+    case "plan": genPlan(Number(d.days), d.channel); ui.cfilter = "all"; return done("Kontent-reja yaratildi");
+    case "tg": { const cmd = (d.cmd || "").trim(); if (!cmd) return; const allowed = $("#tg-user").value === "1001";
+      S.tg.push({ me: true, t: cmd }, { me: false, t: tgReply(cmd, allowed) }); if (S.tg.length > 60) S.tg = S.tg.slice(-60); log("Telegram (sim)", "Buyruq " + cmd.split(" ")[0], allowed ? "ruxsat bor" : "rad etildi: ID 5555"); save(); render(); return; }
+  }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button,a"); if (!b) return;
+  if (b.id === "menuBtn") { ui.menu = !ui.menu; render(); return; }
+  if (b.tagName === "A" && ui.menu) { ui.menu = false; setTimeout(render); }
+  if (b.dataset.per) { ui.per = b.dataset.per; render(); return; }
+  if (b.dataset.pg) { ui.page[b.dataset.pg] = (ui.page[b.dataset.pg] || 0) + Number(b.dataset.d); render(); return; }
+  if (b.dataset.cf) { ui.cfilter = b.dataset.cf; ui.page.cnt = 0; render(); return; }
+  if (b.dataset.mode) { S.settings.mode = b.dataset.mode; log("Boss", "AI rejimi o'zgartirildi", b.dataset.mode); return done("Rejim: " + b.dataset.mode); }
+  if (b.dataset.tg) { $("#tg-cmd").value = b.dataset.tg; $("#tg-cmd").form.requestSubmit(); return; }
+  const act = b.dataset.act, id = b.dataset.id; if (!act) return;
+  const L = S.leads.find((x) => x.id === id), O = S.orders.find((x) => x.id === id), Kc = S.contents.find((x) => x.id === id);
+  switch (act) {
+    case "lead-win": { const c = winLead(S, L); log("Boss", "Lid mijozga aylantirildi", L.name + (c.is_test ? " (TEST mijoz)" : "")); ui.preCust = c.id; save(); toast("Mijoz yaratildi. Endi buyurtma tuzing"); return go("orders"); }
+    case "lead-contact": L.stage = "contacted"; log("Boss", "Lid bilan bog'lanildi", L.name); return done("Holat yangilandi");
+    case "lead-lost": if (!(await ask("Lid yo'qotilgan deb belgilansinmi?"))) return; L.stage = "lost"; log("Boss", "Lid yo'qotildi", L.name); return done("Holat yangilandi");
+    case "new-order-for": ui.preCust = id; return go("orders");
+    case "ord-next": { O.status = NEXT[O.status]; if (O.status === "delivered") O.delivered_at = Date.now(); log("Boss", "Buyurtma holati", "#" + O.no + " → " + OST[O.status]); return done(OST[O.status]); }
+    case "ord-cancel": { if (!(await ask("#" + O.no + " bekor qilinsinmi? To'lovlar kassada qoladi, qaytarishni alohida kiriting."))) return; O.status = "cancelled"; O.items.forEach((i) => { const p = S.products.find((x) => x.id === i.product_id); if (p) p.stock += i.qty; }); log("Boss", "Buyurtma bekor qilindi", "#" + O.no); return done("Bekor qilindi"); }
+    case "task-ok": decide(id, true); return done("Tasdiqlandi");
+    case "task-no": { const reason = ($("#rej-" + id)?.value || "").trim(); if (!reason) return toast("Rad etish sababini yozing", true); decide(id, false, reason); return done("Rad etildi"); }
+    case "task-restart": restart(id); return done("Qayta navbatga qo'yildi");
+    case "agent-pause": S.agents[id].paused = !S.agents[id].paused; log("Boss", S.agents[id].paused ? "Agent pauzaga qo'yildi" : "Agent faollashtirildi", AG[id].name); return done(S.agents[id].paused ? "Pauza" : "Faol");
+    case "ct-save": Kc.text = $("#ct-" + id).value.slice(0, 4000); Kc.issues = []; log("Boss", "Kontent tahrirlandi", Kc.title); return done("Saqlandi");
+    case "ct-next": { const ta = $("#ct-" + id); if (ta) Kc.text = ta.value.slice(0, 4000); const err = advanceContent(Kc); save(); render(); return err ? toast(err, true) : toast("Bosqich: " + CSTN[Kc.status]); }
+    case "ct-ok": Kc.status = "READY"; Kc.hist.push({ at: Date.now(), s: "READY", by: "Boss" }); log("Boss", "Kontent tasdiqlandi", Kc.title); return done("Tayyor (nashr qilinmadi)");
+    case "ct-no": { const reason = ($("#crej-" + id)?.value || "").trim(); if (!reason) return toast("Rad etish sababini yozing", true); Kc.status = "COPY"; Kc.hist.push({ at: Date.now(), s: "COPY", by: "Boss: rad — " + reason }); log("Boss", "Kontent rad etildi", Kc.title + " — " + reason); return done("Qayta ishlashga qaytarildi"); }
+    case "integ-check": { const i = S.integ[id]; i.last = Date.now(); i.result = i.status === "MOCK ONLY" ? "demo rejimi, tashqi so'rov yuborilmadi" : "kalit yo'q, ulanmagan"; log("Boss", "Integratsiya tekshirildi", id + ": " + i.status); return done(id + ": " + i.status); }
+    case "reset": if (!(await ask("Barcha demo yozuvlari o'chirilib, boshlang'ich holat tiklansinmi?"))) return; S = seed(); ui.q = {}; ui.page = {}; save(); toast("Demo ma'lumotlari tiklandi"); return go("dashboard");
+  }
+});
+addEventListener("hashchange", () => { parseHash(); ui.menu = false; render(); scrollTo(0, 0); });
+
+/* ============ Ishga tushirish ============ */
+S = load();
+for (const t of S.tasks) if (t.status === "RUNNING" && (t.parent || !t.output)) { t.status = "QUEUED"; t.nextAt = 0; log("Tizim", "Osilib qolgan topshiriq tiklandi", t.title); } // sahifa yopilganda ishlayotgan topshiriq
+save(); parseHash(); render();
+setInterval(tick, 400);
+window.__demo = { get S() { return S; }, fin, periodRange, runTests };
+}
+</script>
+</body>
+</html>

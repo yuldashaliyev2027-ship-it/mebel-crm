@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { requirePerm } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import {
   META_VERIFY_TOKEN,
   listForms,
@@ -53,7 +53,18 @@ export default async function IntegrationsPage({
   const { company } = await requirePerm("team.manage");
   const sp = await searchParams;
   const supabase = await createClient();
-  const admin = createAdminClient();
+  const adm = tryCreateAdminClient(); // P1-05: kalit yo'q bo'lsa tushunarli xabar, 500 emas
+  if (!adm.ok) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <h1 className="mb-2 text-2xl font-bold">Integratsiyalar</h1>
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-admin-missing>
+          Server admin kaliti (SUPABASE_SERVICE_ROLE_KEY) sozlanmagan. Meta va lid havolasi boshqaruvi hozir o&apos;chirilgan; CRM va moliya ishlashda davom etadi.
+        </p>
+      </div>
+    );
+  }
+  const admin = adm.client;
 
   const [{ data: pages }, { data: members }, { data: conn }] = await Promise.all([
     supabase

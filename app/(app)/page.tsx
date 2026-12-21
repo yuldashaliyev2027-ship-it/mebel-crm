@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { addDays, tashkentDayStart } from "@/lib/period";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { can } from "@/lib/permissions";
@@ -17,10 +18,8 @@ export default async function HomePage({
   const supabase = await createClient();
 
   // RLS har xodimga faqat o'ziga ruxsat etilganini qaytaradi
-  // Toshkent bo'yicha bugun kun oxirigacha
-  const endOfToday = new Date(
-    new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10) + "T23:59:59+05:00",
-  ).toISOString();
+  // Toshkent bo'yicha bugun oxirigacha — yarim ochiq: ertangi 00:00 dan oldin (P0-03)
+  const startOfTomorrow = tashkentDayStart(addDays(new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10), 1));
 
   const [leads, activeOrders, late, finance, calls] = await Promise.all([
     supabase.from("leads").select("id", { count: "exact", head: true }).eq("stage", "new"),
@@ -46,7 +45,7 @@ export default async function HomePage({
           .select("id, full_name, phone, interest, next_contact_at")
           .eq("assigned_to", member.id)
           .in("stage", ["new", "contacted", "offer"])
-          .lte("next_contact_at", endOfToday)
+          .lt("next_contact_at", startOfTomorrow)
           .order("next_contact_at")
           .limit(10)
       : Promise.resolve({ data: null }),

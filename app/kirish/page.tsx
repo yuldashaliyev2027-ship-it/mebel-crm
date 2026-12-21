@@ -60,7 +60,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-4 text-center text-xs text-slate-500">
-          Xodimlar akkauntni o'zi ochmaydi: uni kompaniya egasi &quot;Jamoa&quot; bo&apos;limida yaratadi.
+          Xodimlar akkauntni o&apos;zi ochmaydi: uni kompaniya egasi &quot;Jamoa&quot; bo&apos;limida yaratadi.
         </p>
       </div>
     </main>

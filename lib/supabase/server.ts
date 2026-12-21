@@ -1,8 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { assertDeploymentAllowed } from "@/lib/deploy-guard";
 
 /** Server komponentlar va server action'lar uchun (foydalanuvchi sessiyasi bilan, RLS ishlaydi). */
 export async function createClient() {
+  assertDeploymentAllowed(process.env); // P0-04: prod bazaga production bo'lmagan muhitdan ulanish yo'q
   const cookieStore = await cookies();
 
   return createServerClient(

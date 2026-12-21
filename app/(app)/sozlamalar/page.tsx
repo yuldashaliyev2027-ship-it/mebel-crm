@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePerm } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { formatPhone } from "@/lib/leads";
 import { telegramEnabled } from "@/lib/telegram";
 import { categoriesOf, lostReasonsOf, type CompanySettings } from "@/lib/settings";
@@ -46,15 +46,16 @@ function Row({ title, sub, ok, href, action }: { title: string; sub: string; ok:
 export default async function SettingsPage() {
   const { company, member, email } = await requirePerm("team.manage");
   const supabase = await createClient();
-  const admin = createAdminClient();
+  const adm = tryCreateAdminClient(); // P1-05: kalit yo'q bo'lsa sahifa ochiladi, admin ma'lumotlari bo'sh
+  const none = Promise.resolve({ data: null, count: 0 });
   const readOnly = member.role !== "owner";
 
   const [{ data: c }, { count: members }, { data: me }, { data: inbox }, { count: pages }] = await Promise.all([
     supabase.from("companies").select("name, phone, address, order_prefix, monthly_target, settings, plan, trial_ends_at, created_at").eq("id", company.id).single(),
     supabase.from("members").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("is_active", true),
     supabase.from("members").select("telegram_chat_id").eq("id", member.id).single(),
-    admin.from("lead_inbox").select("leads_count").eq("company_id", company.id).maybeSingle(),
-    admin.from("meta_pages").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("is_active", true),
+    adm.ok ? adm.client.from("lead_inbox").select("leads_count").eq("company_id", company.id).maybeSingle() : none,
+    adm.ok ? adm.client.from("meta_pages").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("is_active", true) : none,
   ]);
   if (!c) return null;
 
@@ -68,6 +69,11 @@ export default async function SettingsPage() {
       <p className="mb-4 text-sm text-slate-500">
         {readOnly ? "Ko'rish rejimi — o'zgartirish faqat kompaniya egasida." : "Kompaniya bo'yicha umumiy sozlamalar."}
       </p>
+      {!adm.ok && (
+        <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-admin-missing>
+          Server admin kaliti sozlanmagan: lid havolasi va Meta sahifalari soni ko&apos;rsatilmaydi. Qolgan sozlamalar ishlaydi.
+        </p>
+      )}
 
       <div className="grid gap-6 md:grid-cols-[180px_1fr]">
         <nav className="hidden md:block">

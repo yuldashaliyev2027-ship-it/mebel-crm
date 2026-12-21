@@ -28,6 +28,7 @@ const NAV: NavItem[] = [
   { href: "/jamoa", label: "Jamoa", anyOf: ["team.manage"] },
   { href: "/hisobot", label: "Hisobot", anyOf: ["reports.view"] },
   { href: "/integratsiyalar", label: "Integratsiyalar", anyOf: ["team.manage"] },
+  { href: "/agentlik", label: "🤖 AI Agentlik", anyOf: ["team.manage"] },
   { href: "/jurnal", label: "Harakatlar jurnali", anyOf: ["log.view"] },
   { href: "/sozlamalar", label: "⚙️ Sozlamalar", anyOf: ["team.manage"] },
 ];
