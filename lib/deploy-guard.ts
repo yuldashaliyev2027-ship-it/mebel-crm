@@ -73,6 +73,9 @@ export class DeploymentBlockedError extends Error {
 /** Server klientlari yaratilishidan oldin: BLOCKED bo'lsa — xato (ikkinchi himoya qatlami). */
 export function assertDeploymentAllowed(env: Env): DeploymentGuard {
   const g = deploymentGuard(env);
+  // `next build` statik prerender: so'rov yo'q, foydalanuvchi sessiyasi yo'q (anon + RLS → bo'sh).
+  // Runtime'da har so'rov middleware'da bloklanadi — prerender natijasi hech kimga berilmaydi.
+  if (env.NEXT_PHASE === "phase-production-build") return g;
   if (g.mode === "BLOCKED") throw new DeploymentBlockedError(g);
   return g;
 }
