@@ -50,7 +50,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
           </div>
           <div className={card}>
             <h2 className="mb-2 font-semibold text-emerald-900">Topshiriqlari</h2>
-            {(tasks.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hali yo'q.</p>}
+            {(tasks.data ?? []).length === 0 && <p className="text-sm text-stone-500">Hali yo&apos;q.</p>}
             <ul className="divide-y divide-stone-100 text-sm">
               {(tasks.data ?? []).map((t) => (
                 <li key={t.id} className="py-2">
@@ -82,8 +82,8 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
               <dt>Pullik xarajat</dt><dd className="text-right">${v.costUsd.toFixed(2)}</dd>
             </dl>
             {v.lastError && <div className="mb-2 text-xs text-rose-700">{v.lastError}</div>}
-            <div className="mb-2">Boss tasdig'i: {a.approvalByDefault ? "har doim kerak" : "tashqi amal bo'lsa"}</div>
-            <a className="text-emerald-800 hover:underline" href={driveUrl(a)} target="_blank" rel="noreferrer">📄 To'liq instruktsiya (Drive, v1.0 — asl manba)</a>
+            <div className="mb-2">Boss tasdig&apos;i: {a.approvalByDefault ? "har doim kerak" : "tashqi amal bo'lsa"}</div>
+            <a className="text-emerald-800 hover:underline" href={driveUrl(a)} target="_blank" rel="noreferrer">📄 To&apos;liq instruktsiya (Drive, v1.0 — asl manba)</a>
           </div>
           <div className={card}>
             <h2 className="mb-2 font-semibold text-emerald-900">Vazifalari</h2>

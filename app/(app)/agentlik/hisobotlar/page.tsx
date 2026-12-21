@@ -24,7 +24,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       <AgencyHeader active="/agentlik/hisobotlar" title="Hisobotlar" sub="Avtomatik: 09:00 ertalabki · 18:00 kunlik · yakshanba 18:00 haftalik · oyning 1–3 kunlari oylik (Toshkent vaqti)" />
       <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
         <div className={card + " !p-2"}>
-          {(list ?? []).length === 0 && <p className="p-3 text-sm text-stone-500">Hali hisobot yo'q. Birinchisi keyingi cron ishga tushganda paydo bo'ladi.</p>}
+          {(list ?? []).length === 0 && <p className="p-3 text-sm text-stone-500">Hali hisobot yo&apos;q. Birinchisi keyingi cron ishga tushganda paydo bo&apos;ladi.</p>}
           <ul className="text-sm">
             {(list ?? []).map((r) => (
               <li key={r.id}>

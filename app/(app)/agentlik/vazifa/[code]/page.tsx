@@ -13,13 +13,13 @@ function Output({ value, status, errorLog }: { value: unknown; status: string; e
   const p = classifyPayload(value, status, errorLog);
   const raw = value != null && (
     <details>
-      <summary className="cursor-pointer text-xs text-stone-500">To'liq JSON</summary>
+      <summary className="cursor-pointer text-xs text-stone-500">To&apos;liq JSON</summary>
       <pre className="mt-2 max-h-[600px] overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>
     </details>
   );
   switch (p.kind) {
     case "empty":
-      return <p className="text-sm text-stone-500">Natija hali yo'q.</p>;
+      return <p className="text-sm text-stone-500">Natija hali yo&apos;q.</p>;
     case "blocked":
       return <p className="text-sm text-stone-700">⛔ Bloklangan: {p.reason}</p>;
     case "error":
@@ -31,7 +31,7 @@ function Output({ value, status, errorLog }: { value: unknown; status: string; e
         <div className="space-y-3">
           {p.summary && <p className="whitespace-pre-wrap text-sm">{p.summary}</p>}
           <div className="text-xs font-semibold text-stone-600">
-            Tayyor prompt paketi — AI provider ishlamadi{p.providerState ? ` (${p.providerState})` : ""}. Bu agent natijasi EMAS; uni qo'lda AI'ga berish mumkin.
+            Tayyor prompt paketi — AI provider ishlamadi{p.providerState ? ` (${p.providerState})` : ""}. Bu agent natijasi EMAS; uni qo&apos;lda AI&apos;ga berish mumkin.
           </div>
           <div>
             <div className="mb-1 text-xs text-stone-500">System</div>
@@ -56,7 +56,7 @@ function Output({ value, status, errorLog }: { value: unknown; status: string; e
     default:
       return (
         <div className="space-y-2">
-          <p className="text-sm text-amber-800">Natija formati tanilmadi — xom holda ko'rsatilmoqda.</p>
+          <p className="text-sm text-amber-800">Natija formati tanilmadi — xom holda ko&apos;rsatilmoqda.</p>
           <pre className="max-h-96 overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{p.raw}</pre>
         </div>
       );
@@ -100,7 +100,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {t.status === "APPROVAL" && (
             <div className="rounded-xl border border-orange-300 bg-orange-50 p-5">
               <h2 className="mb-2 font-semibold">🔐 Boss qarori kerak</h2>
-              <p className="mb-3 text-sm text-stone-600">Tasdiqlash natijani "Bajarildi" qiladi. Tashqi platformaga avtomatik chiqarilmaydi — nashr alohida amal.</p>
+              <p className="mb-3 text-sm text-stone-600">Tasdiqlash natijani &quot;Bajarildi&quot; qiladi. Tashqi platformaga avtomatik chiqarilmaydi — nashr alohida amal.</p>
               {isOwner ? (
                 <form action={approveTaskAction} className="space-y-2">
                   <input type="hidden" name="id" value={t.id} />
@@ -120,7 +120,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="code" value={t.code} />
               <p className="mb-2 text-sm">{t.error_log ?? "Topshiriq to'xtagan."}</p>
-              <button className="btn-ghost text-sm">🔁 Qayta navbatga qo'yish</button>
+              <button className="btn-ghost text-sm">🔁 Qayta navbatga qo&apos;yish</button>
             </form>
           )}
 
@@ -136,7 +136,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <Output value={t.output} status={t.status} errorLog={t.error_log} />
           </div>
           <div className={card}>
-            <h2 className="mb-3 font-semibold text-emerald-900">Kirish ma'lumoti</h2>
+            <h2 className="mb-3 font-semibold text-emerald-900">Kirish ma&apos;lumoti</h2>
             <pre className="max-h-80 overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{JSON.stringify(t.input, null, 2)}</pre>
           </div>
         </div>
