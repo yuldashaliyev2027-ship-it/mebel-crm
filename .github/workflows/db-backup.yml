@@ -1,0 +1,77 @@
+# Production DB zaxirasi: pg_dump → AES-256 (gpg) → GitHub artifact (30 kun, faqat repo egalari ko'radi)
+# + alohida vaqtinchalik Postgres 17 ga tiklash tekshiruvi.
+# Production'ga HECH NARSA YOZMAYDI (faqat pg_dump o'qiydi).
+#
+# Kerakli repo secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL    — Supabase → Connect → Session pooler ulanish satri (parol bilan)
+#   BACKUP_PASSPHRASE  — kamida 16 belgili shifr paroli (alohida xavfsiz joyda saqlang!)
+# Secret bo'lmasa — job "BLOCKED" deb tugaydi, hech narsa qilmaydi.
+#
+# Ishga tushirish: Actions → "DB backup" → Run workflow (main'da bo'lsa),
+# yoki istalgan commit'ni `ops/db-backup` branchiga push qilish.
+name: DB backup
+on:
+  workflow_dispatch:
+  push:
+    branches: [ops/db-backup]
+permissions:
+  contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restorecheck
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Secretlar bormi
+        id: check
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::BLOCKED — SUPABASE_DB_URL yoki BACKUP_PASSPHRASE secret qo'shilmagan"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ok == 'true'
+      - name: postgresql-client-17
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Zaxira (shifrlangan)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          echo "::add-mask::$DB_URL"
+          echo "::add-mask::$BACKUP_PASSPHRASE"
+          OUT="$RUNNER_TEMP/backup" bash scripts/db/backup.sh
+      - name: Alohida bazaga tiklash tekshiruvi
+        if: steps.check.outputs.ok == 'true'
+        env:
+          TARGET_DB_URL: postgresql://postgres:restorecheck@localhost:5432/postgres
+        run: bash scripts/db/restore.sh "$(ls "$RUNNER_TEMP"/backup/*.dump.gpg)"
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/backup/*.dump.gpg
+            ${{ runner.temp }}/backup/*.sha256
+            ${{ runner.temp }}/backup/*.manifest
+          retention-days: 30
+          if-no-files-found: error
