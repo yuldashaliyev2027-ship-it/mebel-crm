@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AGENT_BY_CODE, type AgentCode } from "./agents.ts";
 import { plan, review, type CommandKind } from "./ceo.ts";
-import { buildReport, fmtKpi, rowFromSheet, type KpiResult } from "./kpi.ts";
+import { buildReport, fmtKpi, rowFromSheet, summarizeCash, type KpiResult } from "./kpi.ts";
 import { idempotencyKey, tashkentDate } from "./ids.ts";
 import { llmStatus, runAgentLlm } from "./llm.ts";
 import { readRange, sheetsStatus } from "./sheets.ts";
@@ -163,12 +163,15 @@ export async function crmMetrics(admin: Admin, companyId: string, from: string, 
   const [{ data: leads, error: e1 }, { data: orders, error: e2 }, { data: pays, error: e3 }] = await Promise.all([
     admin.from("leads").select("source, stage").eq("company_id", companyId).eq("is_test", false).gte("created_at", fromTs).lt("created_at", toExcl).limit(10000),
     admin.from("orders").select("sale_total, discount, status").eq("company_id", companyId).eq("is_test", false).gte("created_at", fromTs).lt("created_at", toExcl).not("status", "in", "(draft,cancelled)").limit(10000),
-    admin.from("payments").select("direction, kind, amount, voided_at").eq("company_id", companyId).gte("paid_at", fromTs).lt("paid_at", toExcl).limit(20000),
+    admin.from("payments").select("direction, kind, amount, voided_at, order:orders(is_test)").eq("company_id", companyId).gte("paid_at", fromTs).lt("paid_at", toExcl).limit(20000),
   ]);
   if (e1 || e2) throw new Error(`CRM o'qilmadi: ${(e1 ?? e2)?.message}`);
   if (e3) throw new Error(`To'lovlar o'qilmadi: ${e3.message}`);
-  // Bekor qilingan (voided) to'lovlar hisobga kirmaydi
-  const payRows = ((pays ?? []) as { direction: string; kind: string; amount: number; voided_at: string | null }[]).filter((p) => !p.voided_at);
+  type PayRow = { direction: string; kind: string; amount: number; voided_at: string | null; order: { is_test: boolean } | { is_test: boolean }[] | null };
+  const cash = summarizeCash(((pays ?? []) as PayRow[]).map((p) => ({
+    ...p,
+    order_is_test: Array.isArray(p.order) ? p.order.some((o) => o.is_test) : !!p.order?.is_test,
+  })));
 
   const L = (leads ?? []) as { source: string; stage: string }[];
   const by = new Map<string, { leads: number; won: number }>();
@@ -181,9 +184,6 @@ export async function crmMetrics(admin: Admin, companyId: string, from: string, 
   const wonLeads = L.filter((l) => WON.has(l.stage)).length;
   const O = (orders ?? []) as { sale_total: number; discount: number }[];
   const ordersValue = O.reduce((s, o) => s + Number(o.sale_total) - Number(o.discount || 0), 0);
-  const cashIn = payRows.filter((p) => p.direction === "in").reduce((s, p) => s + Number(p.amount), 0);
-  const refunds = payRows.filter((p) => p.direction === "out" && p.kind === "refund").reduce((s, p) => s + Number(p.amount), 0);
-  const cashOut = payRows.filter((p) => p.direction === "out").reduce((s, p) => s + Number(p.amount), 0);
 
   return {
     period: { from, to },
@@ -196,10 +196,10 @@ export async function crmMetrics(admin: Admin, companyId: string, from: string, 
     orders: O.length,
     ordersValue,
     avgOrderValue: O.length ? ordersValue / O.length : null,
-    cashIn,
-    refunds,
-    cashOut,
-    cashNet: cashIn - cashOut,
+    cashIn: cash.cashIn,
+    refunds: cash.refunds,
+    cashOut: cash.cashOut,
+    cashNet: cash.cashNet,
     marketingSpend: null,
     cpl: null,
     cac: null,

@@ -289,3 +289,27 @@ export function fmtKpi(name: keyof KpiResult, v: Num): string {
       return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   }
 }
+
+// ---------------------------------------------------------------------
+// Kassa (CRM `payments` jadvali) — CRM dashboard (0017) bilan bir xil qoida:
+//   * mijozga qaytarish CRM'da direction='in', kind='refund' bo'lib yoziladi → MINUS;
+//   * bekor qilingan (voided_at) to'lovlar hisobga kirmaydi;
+//   * TEST buyurtmaga bog'langan to'lovlar chiqarib tashlanadi (CRM dashboardidan qat'iyroq).
+// ---------------------------------------------------------------------
+export type CashRow = { direction: string; kind: string; amount: number | string; voided_at?: string | null; order_is_test?: boolean | null };
+export type CashTotals = { cashIn: number; refunds: number; cashOut: number; cashNet: number; testExcluded: number };
+
+export function summarizeCash(rows: CashRow[]): CashTotals {
+  let received = 0, refunds = 0, cashOut = 0, testExcluded = 0;
+  for (const p of rows) {
+    if (p.voided_at) continue;
+    const amt = Number(p.amount);
+    if (!Number.isFinite(amt)) continue;
+    if (p.order_is_test) { testExcluded++; continue; }
+    if (p.kind === "refund") refunds += amt;
+    else if (p.direction === "in") received += amt;
+    else if (p.direction === "out") cashOut += amt;
+  }
+  const cashIn = received - refunds; // sof tushum = CRM "Tushum"
+  return { cashIn, refunds, cashOut, cashNet: cashIn - cashOut, testExcluded };
+}
