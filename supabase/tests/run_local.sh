@@ -51,7 +51,7 @@ echo "Salbiy nazorat: kutilganidek FAIL (runner ishonchli)"
 
 # 2) Testlar: avval tarixiy tartib (testlar umumiy bazada ketma-ket ishlaydi),
 #    keyin ro'yxatda yo'q har qanday *_test.sql — hech biri o'tkazib yuborilmaydi
-ORDER="rls leads orders production money telegram finance customer360 funnel stock ledger factory logistics agency test_isolation ${EXTRA_TESTS:-}"
+ORDER="rls leads orders production money telegram finance customer360 funnel stock ledger factory logistics agency agency_hardening test_isolation ${EXTRA_TESTS:-}"
 tests=()
 for t in $ORDER; do [[ -f "supabase/tests/${t}_test.sql" ]] && tests+=("supabase/tests/${t}_test.sql"); done
 for f in supabase/tests/*_test.sql; do

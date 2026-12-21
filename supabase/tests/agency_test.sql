@@ -11,10 +11,10 @@ select case when count(*) = 7 then 'OK: takroriy ulash agent ko''paytirmadi' els
 -- 1) Task ID va takroriy topshiriq
 insert into ai_tasks (company_id, agent_code, title, idempotency_key, is_test)
 values (:'cid', 'ANALYST', 'Sinov KPI hisobi', 'k-1', true) returning id as t1, code as c1 \gset
-select case when :'c1' ~ '^IBRAT-[0-9]{8}-001$' then 'OK: Task ID ' || :'c1' else 'XATO: ' || :'c1' end;
+select case when :'c1' ~ '^TEST-IBRAT-[0-9]{8}-001$' then 'OK: TEST Task ID ' || :'c1' else 'XATO: ' || :'c1' end;
 do $$ begin
-  insert into ai_tasks (company_id, agent_code, title, idempotency_key)
-  select id, 'ANALYST', 'Takror', 'k-1' from companies where name = 'Agentlik Test';
+  insert into ai_tasks (company_id, agent_code, title, idempotency_key, is_test)
+  select id, 'ANALYST', 'Takror', 'k-1', true from companies where name = 'Agentlik Test';
   raise notice 'XATO: takroriy topshiriq qabul qilindi';
 exception when unique_violation then raise notice 'OK: takroriy topshiriq rad etildi'; end $$;
 
