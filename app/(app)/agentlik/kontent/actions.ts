@@ -52,7 +52,7 @@ export async function createPlanAction(formData: FormData) {
   if (nonce) {
     const { count } = await supabase.from("content_items").select("id", { count: "exact", head: true })
       .eq("company_id", company.id).eq("data->>plan_nonce", nonce);
-    if (count) back(BASE, "Bu reja allaqachon yaratilgan — takrorlanmadi");
+    if (count) back(BASE + (isTest ? "?test=1" : ""), "Bu reja allaqachon yaratilgan — takrorlanmadi");
   }
   const product = await productOf(supabase, productId);
   if (productId && !product) back(BASE, "Mahsulot topilmadi");
