@@ -203,6 +203,27 @@ Hisobot bo'limi (`reports.view` ruxsati, egasida bor) oy bo'yicha ko'rsatadi:
 5. **Cron:** `vercel.json` ertalabki xulosani har kuni 04:00 UTC (09:00 Toshkent) da chaqiradi. Xabarlar odatda darhol ketadi; qo'shimcha kafolat uchun cron-job.org'da `/api/telegram/dispatch` ni har 5 daqiqada `Authorization: Bearer <CRON_SECRET>` bilan chaqirishni sozlang (Vercel bepul tarifida cron kuniga 1 marta).
 6. Telefondan kiring → ro'yxatdan o'ting → kompaniya oching → jamoa, zavod, katalog qo'shing → birinchi lid.
 
+## AI Agentlik (Ibrat AI Agency)
+
+7 ta agent CRM ichida modul sifatida ishlaydi: **CEO AI, Content Marketing AI, Copywriter AI, SMM Manager AI, SEO Specialist AI, Targetolog AI, Marketing Analyst AI**. Make yoki n8n ishlatilmaydi, qo'shimcha xarajat yo'q.
+
+- **Oqim:** Boss → CEO AI (rejalaydi va taqsimlaydi) → agent → CEO sifat nazorati → kerak bo'lsa Boss tasdig'i → DONE.
+- **Bazada majburiy qoidalar** (`0040_ai_agency`): holat mashinasi (BACKLOG/READY/IN_PROGRESS/REVIEW/APPROVAL/DONE/FAILED/BLOCKED), takroriy topshiriq himoyasi, 3 marta qayta urinish (2ⁿ daqiqa kechikish), o'zgarmas audit jurnali, favqulodda to'xtatish. Tashqi amallar (nashr, reklama, to'lov, mijozga xabar, pullik API) faqat Boss tasdig'i bilan.
+- **Bepul ishlaydiganlar:** CEO (rejalash, QC) va Analyst (CRM KPI, deterministik hisob). Matn yozuvchi agentlar LLM o'chiq bo'lsa BLOCKED holatiga o'tadi va tayyor prompt paketini qaytaradi.
+- **Kirish:** web `/agentlik` (CEO markazi, Kanban, agent kabinetlari, hisobotlar, jurnal, integratsiyalar); Telegram (faqat admin): `/agents /task /tasks /content /copywriter /smm /seo /ads /analytics /kpi /report /budget /approve /reject /stop /resume`.
+- **Hisobotlar (Toshkent vaqti):** 09:00 ertalabki, 18:00 kunlik, yakshanba 18:00 haftalik, oyning 1–3 kunlari oylik (`/api/cron/agency`).
+- **Rollback:** `supabase/rollback/0040_down.sql` (faqat `ai_*` obyektlarini o'chiradi, CRM'ga tegmaydi).
+
+Ixtiyoriy env (Boss qarori bilan):
+
+| O'zgaruvchi | Nima uchun |
+|---|---|
+| `AI_LLM_ENABLED=true`, `ANTHROPIC_API_KEY`, `AI_LLM_MONTHLY_USD` | Matn yozuvchi agentlar uchun Claude. **Pullik.** Oylik chegara 0 bo'lsa hech bir so'rov ketmaydi |
+| `AI_LLM_MODEL` | Standart: `claude-opus-5-5` |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`, `IBRAT_SHEET_ID` | IBRAT MARKETING OS jadvalini o'qish (faqat o'qish huquqi) |
+
+Sinov: `npm run test:agency` va `EXTRA_TESTS=agency bash supabase/tests/run_local.sh`.
+
 ## Sinovlar
 
 `supabase/tests/` dagi fayllar toza Postgres'da (auth stub bilan) tartib bilan ishga tushiriladi: `rls` → `leads` → `orders` → `production` → `money` → `telegram`. Har biri "OK: ..." xabarlari bilan himoya qoidalarini tekshiradi.
