@@ -91,21 +91,43 @@ export async function createFromCommand(
 // ---------------------------------------------------------------------
 const TERMINAL = new Set(["DONE", "FAILED", "BLOCKED", "CANCELLED"]);
 
+type BacklogRow = Pick<AiTask, "id" | "company_id" | "parent_id" | "agent_code" | "input" | "status">;
+
+/** BACKLOG → READY: bog'liqliklari DONE bo'lganlar. So'rovlar soni backlog hajmiga bog'liq emas
+ *  (avval har topshiriq uchun alohida so'rov — N+1 — edi: 56 ta backlogda ~7 s, navbat muddatga sig'masdi). */
 export async function promoteReady(admin: Admin, companyId?: string): Promise<number> {
   let q = admin.from("ai_tasks").select("id, company_id, parent_id, agent_code, input, status").eq("status", "BACKLOG").limit(200);
   if (companyId) q = q.eq("company_id", companyId);
   const { data: backlog } = await q;
+  const rows = (backlog ?? []) as BacklogRow[];
+  if (!rows.length) return 0;
+
+  const roots = rows.filter((t) => t.agent_code === "CEO" && !t.parent_id).map((t) => t.id);
+  const depIds = [...new Set(rows.flatMap((t) => (t.agent_code === "CEO" && !t.parent_id ? [] : ((t.input?.depends_on as string[] | undefined) ?? []))))];
+  const chunks = <T,>(a: T[], n = 100) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+  const kidsBy = new Map<string, string[]>();
+  for (const c of chunks(roots)) {
+    const { data } = await admin.from("ai_tasks").select("parent_id, status").in("parent_id", c);
+    for (const k of (data ?? []) as { parent_id: string; status: string }[]) kidsBy.set(k.parent_id, [...(kidsBy.get(k.parent_id) ?? []), k.status]);
+  }
+  const depBy = new Map<string, { id: string; status: string; output: unknown }>();
+  for (const c of chunks(depIds)) {
+    const { data } = await admin.from("ai_tasks").select("id, status, output").in("id", c);
+    for (const d of (data ?? []) as { id: string; status: string; output: unknown }[]) depBy.set(d.id, d);
+  }
+
   let promoted = 0;
-  for (const t of (backlog ?? []) as Pick<AiTask, "id" | "company_id" | "parent_id" | "agent_code" | "input" | "status">[]) {
+  for (const t of rows) {
     if (t.agent_code === "CEO" && !t.parent_id) {
-      const { data: kids } = await admin.from("ai_tasks").select("status").eq("parent_id", t.id);
-      if (!kids?.length || kids.some((k) => !TERMINAL.has(k.status)) || !kids.some((k) => k.status === "DONE")) continue;
+      const kids = kidsBy.get(t.id) ?? [];
+      if (!kids.length || kids.some((k) => !TERMINAL.has(k)) || !kids.includes("DONE")) continue;
     } else {
       const deps = (t.input?.depends_on as string[] | undefined) ?? [];
       if (!deps.length) continue;
-      const { data: depRows } = await admin.from("ai_tasks").select("id, status, output").in("id", deps);
-      if (!depRows || depRows.length !== deps.length || depRows.some((d) => d.status !== "DONE")) continue;
-      const previous = depRows.map((d) => d.output);
+      const depRows = deps.map((id) => depBy.get(id));
+      if (depRows.some((d) => !d || d.status !== "DONE")) continue;
+      const previous = depRows.map((d) => d!.output);
       await admin.from("ai_tasks").update({ input: { ...t.input, previous } }).eq("id", t.id).eq("status", "BACKLOG");
     }
     const { error } = await admin.from("ai_tasks").update({ status: "READY", next_attempt_at: new Date().toISOString() }).eq("id", t.id).eq("status", "BACKLOG");
