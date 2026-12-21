@@ -85,7 +85,7 @@ ular MCP/SQL Editor orqali qo'llangan. Shuning uchun `supabase db push` bu loyih
 5. Repo'da yozib qo'yish: README'da "migratsiyalar raqam tartibida emas, prod tarixi bo'yicha qo'llangan" eslatmasi.
 
 **Eslatma:** prod tarixidagi nomlar repo bilan farq qiladi (`0017_security_tighten` ↔ repo `0018_security_tighten`,
-`0018_customer_360` ↔ `0019_customer_360`). Bu agentlikdan oldin bo'lgan, mazmun bir xil; faqat hujjatlash kerak.
+`0018_customer_360` ↔ `0019_customer_360`). Bu agentlikdan oldin bo'lgan; mazmuni repo bilan bir xilligi alohida tekshirilmagan — moliya chiqishidan oldin solishtirish tavsiya etiladi.
 
 ## 6. TEST ma'lumotlari bo'yicha ochiq masala (Boss qarori)
 
