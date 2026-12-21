@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requirePerm } from "@/lib/session";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { exchangeCode } from "@/lib/meta";
 
 /** Facebook kirishdan qaytish: tokenni saqlab, sahifalar ro'yxatiga qaytaramiz */
@@ -24,7 +24,9 @@ export async function GET(req: NextRequest) {
   try {
     const redirectUri = new URL("/api/meta/callback", req.nextUrl.origin).toString();
     const fb = await exchangeCode(code, redirectUri);
-    const admin = createAdminClient();
+    const adm = tryCreateAdminClient();
+    if (!adm.ok) return NextResponse.json({ ok: false, code: adm.code }, { status: 503 }); // P1-05: kalit yo'q — 500 emas
+    const admin = adm.client;
     const { error } = await admin.from("meta_connections").upsert({
       company_id: company.id,
       fb_user_id: fb.userId,

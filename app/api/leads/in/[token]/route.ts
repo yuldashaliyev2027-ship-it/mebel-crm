@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/leads";
 import { dispatchPending } from "@/lib/telegram";
 
@@ -75,7 +75,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (phoneRaw && !phone) extra.unshift(`Telefon (formadan): ${phoneRaw}`);
   if (!name && !phoneRaw) return NextResponse.json({ ok: false, error: "Ism yoki telefon kerak" }, { status: 422 });
 
-  const admin = createAdminClient();
+  const adm = tryCreateAdminClient();
+  if (!adm.ok) return NextResponse.json({ ok: false, code: adm.code }, { status: 503 }); // P1-05: kalit yo'q — 500 emas
+  const admin = adm.client;
   const { data: id, error } = await admin.rpc("inbox_ingest_lead", {
     p_token: token,
     p_name: name.slice(0, 200),

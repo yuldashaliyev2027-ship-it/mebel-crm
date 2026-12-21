@@ -1,5 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { META_VERIFY_TOKEN, fetchLead, verifySignature } from "@/lib/meta";
 import { dispatchPending } from "@/lib/telegram";
 
@@ -47,7 +47,9 @@ export async function POST(req: NextRequest) {
 type Job = { pageId: string; leadgenId: string; formId?: string };
 
 async function processLeads(jobs: Job[]) {
-  const admin = createAdminClient();
+  const adm = tryCreateAdminClient();
+  if (!adm.ok) return NextResponse.json({ ok: false, code: adm.code }, { status: 503 }); // P1-05: kalit yo'q — 500 emas
+  const admin = adm.client;
   let added = 0;
   for (const { pageId, leadgenId, formId } of jobs) {
     const { data: page } = await admin

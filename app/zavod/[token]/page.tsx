@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { formatPhone } from "@/lib/leads";
 import { PortalOrderCard, type PortalOrder } from "./PortalOrderCard";
 
@@ -21,8 +21,10 @@ type PortalData = {
 
 export default async function FactoryPortalPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const admin = createAdminClient();
-  const { data, error } = await admin.rpc("portal_orders", { p_token: token });
+  const adm = tryCreateAdminClient(); // P1-05: kalit yo'q bo'lsa 500 emas, "havola ishlamayapti"
+  const { data, error } = adm.ok
+    ? await adm.client.rpc("portal_orders", { p_token: token })
+    : { data: null, error: { message: adm.code } };
 
   if (error || !data) {
     return (
@@ -45,8 +47,8 @@ export default async function FactoryPortalPage({ params }: { params: Promise<{ 
     ...o.history.flatMap((h) => h.photos ?? []),
   ]);
   const signed = new Map<string, string>();
-  if (paths.length) {
-    const { data: urls } = await admin.storage.from("order-files").createSignedUrls(paths, 7200);
+  if (paths.length && adm.ok) {
+    const { data: urls } = await adm.client.storage.from("order-files").createSignedUrls(paths, 7200);
     urls?.forEach((u) => {
       if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl);
     });
