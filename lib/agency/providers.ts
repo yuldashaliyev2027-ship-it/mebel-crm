@@ -8,8 +8,12 @@
 //
 // Mock provider: pulsiz, deterministik, faqat TEST topshiriqlar uchun. Natijasi `synthetic: true`
 // bilan belgilanadi va hech qachon "real bajarildi" deb hisoblanmaydi.
-// Hozir haqiqiy chaqiruv faqat Anthropic uchun yozilgan; OpenAI/Gemini/OpenRouter — konfiguratsiya
-// tanlanadi, lekin chaqiruv NOT_IMPLEMENTED (soxta muvaffaqiyat yo'q).
+// Haqiqiy chaqiruvlar: Anthropic (SDK), OpenAI va OpenRouter (OpenAI-mos /chat/completions), Gemini
+// (generateContent). OpenAI/Gemini/OpenRouter uchun AI_LLM_MODEL majburiy (model nomi taxmin qilinmaydi).
+// Narx: Anthropic — jadvaldan; OpenRouter — javobdagi usage.cost; OpenAI/Gemini — AI_LLM_PRICE_IN/OUT
+// ($/1M token) yoki ehtiyotkor yuqori baho (budjet kam emas, ko'p hisoblanadi).
+// Taklif etilgan oylik limit: PROPOSED_MONTHLY_USD ($5). U faqat TAKLIF — AI_LLM_ENABLED=true va
+// AI_LLM_MONTHLY_USD Boss tasdig'idan keyin Vercel env'ga qo'yilmaguncha hech qanday pullik chaqiruv yo'q.
 
 export type ProviderId = "anthropic" | "openai" | "gemini" | "openrouter" | "mock";
 export type ProviderState =
@@ -18,6 +22,7 @@ export type ProviderState =
   | "API_KEY_REQUIRED"
   | "BILLING_APPROVAL_REQUIRED"
   | "NOT_IMPLEMENTED"
+  | "MODEL_REQUIRED"
   | "BLOCKED_ENVIRONMENT"
   | "MOCK_ONLY";
 
@@ -52,6 +57,12 @@ const KEY_VAR: Record<Exclude<ProviderId, "mock">, string> = {
 const DEFAULT_MODEL: Record<Exclude<ProviderId, "mock">, string> = {
   anthropic: "claude-opus-5-5", openai: "", gemini: "", openrouter: "",
 };
+/** Boss tasdig'iga taklif: oylik AI xarajati chegarasi (USD). Avtomatik yoqilmaydi. */
+export const PROPOSED_MONTHLY_USD = 5;
+/** Narxi noma'lum model uchun ehtiyotkor baho ($/1M token) — budjet past baholanmasin */
+const FALLBACK_PRICE: [number, number] = [10, 40];
+export const PROVIDER_IDS = ["anthropic", "openai", "gemini", "openrouter"] as const;
+export const keyVarOf = (p: Exclude<ProviderId, "mock">) => KEY_VAR[p];
 // $ / 1M token (kirish, chiqish)
 const PRICE: Record<string, [number, number]> = {
   "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5],
@@ -67,10 +78,10 @@ export function realProviderStatus(env: Env, externalActionsAllowed: boolean): P
   const p = id as Exclude<ProviderId, "mock">;
   const model = env.AI_LLM_MODEL || DEFAULT_MODEL[p] || null;
   if (!env[KEY_VAR[p]]) return { provider: p, state: "API_KEY_REQUIRED", model, monthlyUsd, reason: `${KEY_VAR[p]} o'rnatilmagan` };
+  if (!model) return { provider: p, state: "MODEL_REQUIRED", model, monthlyUsd, reason: `AI_LLM_MODEL kerak (${p} uchun model nomi taxmin qilinmaydi)` };
   if (env.AI_LLM_ENABLED !== "true" || monthlyUsd <= 0) {
     return { provider: p, state: "BILLING_APPROVAL_REQUIRED", model, monthlyUsd, reason: "AI_LLM_ENABLED=true va AI_LLM_MONTHLY_USD>0 — Boss tasdig'i kerak" };
   }
-  if (p !== "anthropic") return { provider: p, state: "NOT_IMPLEMENTED", model, monthlyUsd, reason: `${p} adapteri hali yozilmagan` };
   if (!externalActionsAllowed) return { provider: p, state: "BLOCKED_ENVIRONMENT", model, monthlyUsd, reason: "Preview/dev muhitda pullik AI chaqirilmaydi" };
   return { provider: p, state: "READY", model, monthlyUsd, reason: "Tayyor" };
 }
@@ -208,8 +219,114 @@ export async function anthropicComplete(req: CompletionRequest, model: string): 
   return { output: { ...output, _model: res.model }, usd, model: res.model, provider: "anthropic", synthetic: false };
 }
 
+// ---------------------------------------------------------------------
+// OpenAI, OpenRouter (OpenAI-mos) va Gemini — fetch orqali, kalit faqat env'dan
+// ---------------------------------------------------------------------
+type Fetch = typeof fetch;
+const JSON_INSTRUCTION =
+  '\n\nJavobni FAQAT JSON obyekt sifatida qaytar: {"summary": string, "deliverables": string[], "assumptions": string[], "missing_data": string[], "next_agent": string}.';
+
+function httpError(status: number, signal: AbortSignal): ProviderError {
+  if (status === 401 || status === 403) return new ProviderError("CONFIG", `Provider rad etdi (HTTP ${status}) — kalit/ruxsatni tekshiring`);
+  if (status === 400 || status === 404 || status === 422) return new ProviderError("VALIDATION", `So'rov noto'g'ri (HTTP ${status})`);
+  if (signal.aborted) return new ProviderError("TIMEOUT", "AI chaqiruvi to'xtatildi (timeout)");
+  return new ProviderError("TRANSIENT", `Provider vaqtincha xato: HTTP ${status}`);
+}
+function parseOutput(text: string): Record<string, unknown> {
+  const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
+  let o: unknown;
+  try { o = JSON.parse(t); } catch { throw new ProviderError("TRANSIENT", "Model JSON qaytarmadi"); }
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new ProviderError("TRANSIENT", "Model JSON obyekt qaytarmadi");
+  return o as Record<string, unknown>;
+}
+function envPrice(env: Env): [number, number] {
+  const a = Number(env.AI_LLM_PRICE_IN), b = Number(env.AI_LLM_PRICE_OUT);
+  return a > 0 && b > 0 ? [a, b] : FALLBACK_PRICE;
+}
+
+export async function openAiCompatibleComplete(
+  req: CompletionRequest, model: string, provider: "openai" | "openrouter", env: Env = process.env, f: Fetch = fetch,
+): Promise<CompletionResult> {
+  const base = provider === "openrouter" ? "https://openrouter.ai/api/v1" : "https://api.openai.com/v1";
+  const key = env[KEY_VAR[provider]];
+  if (!key) throw new ProviderError("CONFIG", `${KEY_VAR[provider]} o'rnatilmagan`);
+  let res: Response;
+  try {
+    res = await f(`${base}/chat/completions`, {
+      method: "POST",
+      signal: req.signal,
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}`, ...(provider === "openrouter" ? { "x-title": "Ibrat Business OS" } : {}) },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: req.system + JSON_INSTRUCTION }, { role: "user", content: req.user }],
+        response_format: { type: "json_object" },
+        ...(provider === "openrouter" ? { usage: { include: true } } : {}),
+      }),
+    });
+  } catch {
+    if (req.signal.aborted) throw new ProviderError("TIMEOUT", "AI chaqiruvi to'xtatildi (timeout)");
+    throw new ProviderError("TRANSIENT", "Provider bilan aloqa yo'q");
+  }
+  if (!res.ok) throw httpError(res.status, req.signal);
+  const j = (await res.json()) as {
+    model?: string;
+    choices?: { message?: { content?: string; refusal?: string | null }; finish_reason?: string }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+  };
+  const c = j.choices?.[0];
+  if (c?.message?.refusal) throw new ProviderError("VALIDATION", "Model so'rovni rad etdi (refusal)");
+  if (c?.finish_reason === "length") throw new ProviderError("TRANSIENT", "Javob uzilib qoldi (length)");
+  const output = parseOutput(c?.message?.content ?? "");
+  const [pin, pout] = envPrice(env);
+  const usd = typeof j.usage?.cost === "number"
+    ? j.usage.cost
+    : ((j.usage?.prompt_tokens ?? 0) * pin + (j.usage?.completion_tokens ?? 0) * pout) / 1_000_000;
+  const m = j.model ?? model;
+  return { output: { ...output, _model: m }, usd, model: m, provider, synthetic: false };
+}
+
+export async function geminiComplete(req: CompletionRequest, model: string, env: Env = process.env, f: Fetch = fetch): Promise<CompletionResult> {
+  const key = env.GEMINI_API_KEY;
+  if (!key) throw new ProviderError("CONFIG", "GEMINI_API_KEY o'rnatilmagan");
+  let res: Response;
+  try {
+    res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      signal: req.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.system + JSON_INSTRUCTION }] },
+        contents: [{ role: "user", parts: [{ text: req.user }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    });
+  } catch {
+    if (req.signal.aborted) throw new ProviderError("TIMEOUT", "AI chaqiruvi to'xtatildi (timeout)");
+    throw new ProviderError("TRANSIENT", "Provider bilan aloqa yo'q");
+  }
+  if (!res.ok) throw httpError(res.status, req.signal);
+  const j = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+    promptFeedback?: { blockReason?: string };
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+    modelVersion?: string;
+  };
+  if (j.promptFeedback?.blockReason) throw new ProviderError("VALIDATION", `Model so'rovni rad etdi (${j.promptFeedback.blockReason})`);
+  const cand = j.candidates?.[0];
+  if (cand?.finishReason === "SAFETY") throw new ProviderError("VALIDATION", "Model so'rovni rad etdi (SAFETY)");
+  if (cand?.finishReason === "MAX_TOKENS") throw new ProviderError("TRANSIENT", "Javob uzilib qoldi (MAX_TOKENS)");
+  const output = parseOutput((cand?.content?.parts ?? []).map((p) => p.text ?? "").join(""));
+  const [pin, pout] = envPrice(env);
+  const usd = ((j.usageMetadata?.promptTokenCount ?? 0) * pin + (j.usageMetadata?.candidatesTokenCount ?? 0) * pout) / 1_000_000;
+  const m = j.modelVersion ?? model;
+  return { output: { ...output, _model: m }, usd, model: m, provider: "gemini", synthetic: false };
+}
+
 export async function complete(provider: ProviderId, model: string | null, req: CompletionRequest): Promise<CompletionResult> {
   if (provider === "mock") return withTimeout((signal) => mockComplete({ ...req, signal }), req.timeoutMs, req.signal);
   if (provider === "anthropic") return withTimeout((signal) => anthropicComplete({ ...req, signal }, model || DEFAULT_MODEL.anthropic), req.timeoutMs, req.signal);
-  throw new ProviderError("CONFIG", `${provider} adapteri hali yozilmagan (NOT_IMPLEMENTED)`);
+  if (!model) throw new ProviderError("CONFIG", "AI_LLM_MODEL o'rnatilmagan");
+  if (provider === "openai" || provider === "openrouter") return withTimeout((signal) => openAiCompatibleComplete({ ...req, signal }, model, provider), req.timeoutMs, req.signal);
+  if (provider === "gemini") return withTimeout((signal) => geminiComplete({ ...req, signal }, model), req.timeoutMs, req.signal);
+  throw new ProviderError("CONFIG", `Noma'lum provider: ${provider}`);
 }
