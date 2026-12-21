@@ -3,31 +3,64 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { AGENT_BY_CODE } from "@/lib/agency/agents";
-import { approveTaskAction, rejectTaskAction, retryTaskAction } from "../../actions";
+import { classifyPayload } from "@/lib/agency/payload";
+import { approveTaskAction, cancelTaskAction, rejectTaskAction, retryTaskAction } from "../../actions";
 import { AgencyHeader, Flash, StatusBadge, btnGreen, card, fmtDate } from "../../_ui";
 
 export const dynamic = "force-dynamic";
 
-function Output({ value }: { value: unknown }) {
-  if (value == null) return <p className="text-sm text-stone-500">Natija hali yo'q.</p>;
-  const o = value as Record<string, unknown>;
-  const summary = typeof o.summary === "string" ? o.summary : null;
-  const pkg = typeof o.prompt_package === "string" ? o.prompt_package : null;
-  return (
-    <div className="space-y-3">
-      {summary && <p className="whitespace-pre-wrap text-sm">{summary}</p>}
-      {pkg && (
-        <div>
-          <div className="mb-1 text-xs font-semibold text-stone-600">Tayyor prompt paketi (LLM o'chiq — Claude'ga qo'lda berish mumkin):</div>
-          <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 text-xs text-stone-100">{pkg}</pre>
-        </div>
-      )}
-      <details>
-        <summary className="cursor-pointer text-xs text-stone-500">To'liq JSON</summary>
-        <pre className="mt-2 max-h-[600px] overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>
-      </details>
-    </div>
+function Output({ value, status, errorLog }: { value: unknown; status: string; errorLog: string | null }) {
+  const p = classifyPayload(value, status, errorLog);
+  const raw = value != null && (
+    <details>
+      <summary className="cursor-pointer text-xs text-stone-500">To'liq JSON</summary>
+      <pre className="mt-2 max-h-[600px] overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>
+    </details>
   );
+  switch (p.kind) {
+    case "empty":
+      return <p className="text-sm text-stone-500">Natija hali yo'q.</p>;
+    case "blocked":
+      return <p className="text-sm text-stone-700">⛔ Bloklangan: {p.reason}</p>;
+    case "error":
+      return <p className="text-sm text-rose-700">Xato: {p.message}</p>;
+    case "text":
+      return <p className="whitespace-pre-wrap text-sm">{p.text}</p>;
+    case "prompt_package":
+      return (
+        <div className="space-y-3">
+          {p.summary && <p className="whitespace-pre-wrap text-sm">{p.summary}</p>}
+          <div className="text-xs font-semibold text-stone-600">
+            Tayyor prompt paketi — AI provider ishlamadi{p.providerState ? ` (${p.providerState})` : ""}. Bu agent natijasi EMAS; uni qo'lda AI'ga berish mumkin.
+          </div>
+          <div>
+            <div className="mb-1 text-xs text-stone-500">System</div>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 text-xs text-stone-100">{p.pkg.system}</pre>
+          </div>
+          <div>
+            <div className="mb-1 text-xs text-stone-500">User</div>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 text-xs text-stone-100">{p.pkg.user}</pre>
+          </div>
+          {p.pkg.instruction_doc && <a className="text-xs text-emerald-800 hover:underline" href={p.pkg.instruction_doc} target="_blank" rel="noreferrer">📄 Instruktsiya</a>}
+          {raw}
+        </div>
+      );
+    case "report":
+      return (
+        <div className="space-y-3">
+          {p.synthetic && <div className="rounded-md bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-900">🧪 SINTETIK (mock) natija — haqiqiy AI yozmagan, faqat sinov uchun</div>}
+          <p className="whitespace-pre-wrap text-sm">{p.summary}</p>
+          {raw}
+        </div>
+      );
+    default:
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-amber-800">Natija formati tanilmadi — xom holda ko'rsatilmoqda.</p>
+          <pre className="max-h-96 overflow-auto rounded-lg bg-stone-50 p-3 text-xs">{p.raw}</pre>
+        </div>
+      );
+  }
 }
 
 export default async function TaskPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ xabar?: string }> }) {
@@ -91,9 +124,16 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             </form>
           )}
 
+          {["BACKLOG", "READY", "REVIEW", "APPROVAL", "BLOCKED", "FAILED"].includes(t.status) && (
+            <form action={cancelTaskAction} className="flex justify-end">
+              <input type="hidden" name="id" value={t.id} />
+              <input type="hidden" name="code" value={t.code} />
+              <button className="btn-ghost text-xs text-stone-500">✖ Bekor qilish</button>
+            </form>
+          )}
           <div className={card}>
             <h2 className="mb-3 font-semibold text-emerald-900">Natija</h2>
-            <Output value={t.output} />
+            <Output value={t.output} status={t.status} errorLog={t.error_log} />
           </div>
           <div className={card}>
             <h2 className="mb-3 font-semibold text-emerald-900">Kirish ma'lumoti</h2>
