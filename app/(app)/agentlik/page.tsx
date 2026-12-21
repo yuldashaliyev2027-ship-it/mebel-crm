@@ -6,7 +6,7 @@ import { AGENTS, driveUrl } from "@/lib/agency/agents";
 import { crmMetrics } from "@/lib/agency/runner";
 import { llmStatus } from "@/lib/agency/llm";
 import { tashkentDate } from "@/lib/agency/ids";
-import { createTaskAction, pauseAction, decideExternalAction, runQueueAction } from "./actions";
+import { createTaskAction, pauseAction, approveExternalAction, rejectExternalAction, runQueueAction } from "./actions";
 import { AgencyHeader, Flash, StatusBadge, btnGreen, card, fmtDate, som, pct } from "./_ui";
 
 export const dynamic = "force-dynamic";
@@ -137,10 +137,10 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
                 <div className="font-semibold">Tashqi amal: {x.kind}</div>
                 <div className="text-xs text-stone-600">{x.target} · {x.summary}{x.amount ? ` · ${som(x.amount)}` : ""}</div>
                 {isOwner && (
-                  <form action={decideExternalAction} className="mt-2 flex gap-2">
+                  <form action={approveExternalAction} className="mt-2 flex gap-2">
                     <input type="hidden" name="id" value={x.id} />
-                    <button name="decision" value="approve" className="rounded bg-emerald-800 px-2 py-1 text-xs text-white">Tasdiqlash</button>
-                    <button name="decision" value="reject" className="rounded bg-stone-200 px-2 py-1 text-xs">Rad etish</button>
+                    <button formAction={approveExternalAction} className="rounded bg-emerald-800 px-2 py-1 text-xs text-white">Tasdiqlash</button>
+                    <button formAction={rejectExternalAction} className="rounded bg-stone-200 px-2 py-1 text-xs">Rad etish</button>
                   </form>
                 )}
               </li>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
 import { AGENT_BY_CODE } from "@/lib/agency/agents";
-import { decideAction, retryTaskAction } from "../../actions";
+import { approveTaskAction, rejectTaskAction, retryTaskAction } from "../../actions";
 import { AgencyHeader, Flash, StatusBadge, btnGreen, card, fmtDate } from "../../_ui";
 
 export const dynamic = "force-dynamic";
@@ -69,13 +69,13 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               <h2 className="mb-2 font-semibold">🔐 Boss qarori kerak</h2>
               <p className="mb-3 text-sm text-stone-600">Tasdiqlash natijani "Bajarildi" qiladi. Tashqi platformaga avtomatik chiqarilmaydi — nashr alohida amal.</p>
               {isOwner ? (
-                <form action={decideAction} className="space-y-2">
+                <form action={approveTaskAction} className="space-y-2">
                   <input type="hidden" name="id" value={t.id} />
                   <input type="hidden" name="code" value={t.code} />
                   <input name="note" placeholder="Izoh (rad etsangiz — nima o'zgarsin)" className="input w-full" />
                   <div className="flex gap-2">
-                    <button name="decision" value="approve" className={btnGreen}>✅ Tasdiqlash</button>
-                    <button name="decision" value="reject" className="btn-ghost">↩️ Rad etish</button>
+                    <button formAction={approveTaskAction} className={btnGreen}>✅ Tasdiqlash</button>
+                    <button formAction={rejectTaskAction} className="btn-ghost">↩️ Rad etish</button>
                   </div>
                 </form>
               ) : <p className="text-sm">Faqat kompaniya egasi tasdiqlaydi.</p>}

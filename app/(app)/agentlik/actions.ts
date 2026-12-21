@@ -45,11 +45,19 @@ export async function runQueueAction() {
   back("/agentlik/vazifalar", r.processed ? `Navbat: ${r.processed} ta topshiriq ishlandi` : "Navbatda tayyor topshiriq yo'q");
 }
 
-export async function decideAction(formData: FormData) {
+// Eslatma: tugmaning name/value'si server action FormData'siga har doim tushmaydi
+// (sinovda "Tasdiqlash" rad etish bo'lib ketgan). Shuning uchun har qaror — alohida action.
+export async function approveTaskAction(formData: FormData) {
+  return decideTask(formData, true);
+}
+export async function rejectTaskAction(formData: FormData) {
+  return decideTask(formData, false);
+}
+
+async function decideTask(formData: FormData, approve: boolean) {
   await requirePerm("team.manage");
   const id = String(formData.get("id"));
   const code = String(formData.get("code"));
-  const approve = formData.get("decision") === "approve";
   const note = String(formData.get("note") ?? "").trim() || null;
   // Foydalanuvchi sessiyasi bilan: baza faqat egasiga (Boss) ruxsat beradi
   const supabase = await createClient();
@@ -59,10 +67,17 @@ export async function decideAction(formData: FormData) {
   back(`/agentlik/vazifa/${code}`, error ? error.message : approve ? "Tasdiqlandi" : "Rad etildi — qayta ishlashga qaytarildi");
 }
 
-export async function decideExternalAction(formData: FormData) {
+export async function approveExternalAction(formData: FormData) {
+  return decideExternal(formData, true);
+}
+export async function rejectExternalAction(formData: FormData) {
+  return decideExternal(formData, false);
+}
+
+async function decideExternal(formData: FormData, approve: boolean) {
   await requirePerm("team.manage");
   const supabase = await createClient();
-  const { error } = await supabase.rpc("ai_decide_action", { p_action: String(formData.get("id")), p_approve: formData.get("decision") === "approve", p_actor: "boss" });
+  const { error } = await supabase.rpc("ai_decide_action", { p_action: String(formData.get("id")), p_approve: approve, p_actor: "boss" });
   revalidatePath("/agentlik");
   back("/agentlik", error ? error.message : "Qaror saqlandi. Eslatma: tashqi ijrochilar hali ulanmagan — amal avtomatik bajarilmaydi.");
 }
