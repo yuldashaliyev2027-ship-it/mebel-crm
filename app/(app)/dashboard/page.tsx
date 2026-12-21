@@ -5,6 +5,7 @@ import { SOURCE_LABEL, type LeadSource } from "@/lib/leads";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { AreaChart, Columns, Donut, HBars, PALETTE, Ring, compact } from "./charts";
 import { saveTarget } from "./actions";
+import { PeriodPanel } from "./period-panel";
 import { formatNumber } from "@/lib/format";
 
 type Data = {
@@ -90,7 +91,8 @@ function Kpi({ label, value, sub, d, ring }: {
   );
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ davr?: string; dan?: string; gacha?: string }> }) {
+  const sp = await searchParams;
   const { company, member } = await requirePerm("reports.view");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("dashboard_data", { p_company: company.id });
@@ -172,6 +174,8 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </header>
+
+      <PeriodPanel companyId={company.id} money={d.money} sp={sp} />
 
       {/* KPI qatori */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
