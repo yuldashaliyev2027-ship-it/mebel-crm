@@ -8,10 +8,6 @@
   \echo 'owner (auth user id) kerak: psql -v owner=<uuid>'
   \quit 1
 \endif
-\if :{?loader}
-\else
-  \set loader ''
-\endif
 
 do $$ begin
   if exists (select 1 from companies where name = 'Ibrat Mebel (DEMO)') then
@@ -76,7 +72,6 @@ insert into payments (company_id, order_id, direction, kind, amount, method, is_
 
 -- 502 ta to'lov (P0-03): alohida "yuk sinovi" kompaniyasi, jami 510 000
 \if :{?loader}
-\if :'loader' != ''
 select set_config('request.jwt.claim.sub', :'loader', false);
 set role authenticated;
 select create_company('Yuk sinovi (DEMO)', 'Kassir (demo)', '+998900000002') as lid \gset
@@ -86,7 +81,6 @@ insert into payments (company_id, direction, kind, amount, method, note, paid_at
 select :'lid', 'in', 'other', case when g = 502 then 9000 else 1000 end, 'cash', 'DEMO yuk ' || g,
        now() - make_interval(secs => g)
 from generate_series(1, 502) g;
-\endif
 \endif
 
 select 'cid' k, :'cid'::text v

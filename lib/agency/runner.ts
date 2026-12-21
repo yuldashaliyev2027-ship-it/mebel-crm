@@ -148,6 +148,8 @@ export type CrmMetrics = {
  * TEST vazifa faqat TEST ma'lumotni, real vazifa faqat real ma'lumotni ko'radi (QA P0-01/P0-03/P1-03).
  * `db` — foydalanuvchi sessiyasi (RLS + has_perm) yoki cron uchun admin mijoz.
  */
+const fmtSom = (n: number) => Math.round(n).toLocaleString("ru-RU").replace(/\u00a0/g, " ");
+
 export async function crmMetrics(
   db: Admin,
   companyId: string,
@@ -224,7 +226,8 @@ async function runAnalyst(admin: Admin, t: AiTask): Promise<Record<string, unkno
   const summary =
     `${from} – ${to}: ${m.leads} ta lid, ${m.wonLeads} tasi sotuvga aylangan` +
     (m.leadConversion !== null ? ` (${(m.leadConversion * 100).toFixed(1)}%)` : "") +
-    `; ${m.orders} ta buyurtma, kassaga ${Math.round(m.cashIn).toLocaleString("ru-RU")} so'm tushgan.`;
+    `; ${m.orders} ta buyurtma, kassaga ${fmtSom(m.cashIn)} so'm tushgan (qaytarishlar ayirilgan), ` +
+    `chiqim ${fmtSom(m.cashOut)} so'm, kassa sof ${fmtSom(m.cashNet)} so'm.`;
   return {
     summary,
     data_status: m.leads || m.orders ? "VERIFIED" : "MISSING",

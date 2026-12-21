@@ -78,7 +78,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
           ["Lidlar (oy)", metrics ? String(metrics.leads) : "—"],
           ["Buyurtmalar (oy)", metrics ? String(metrics.orders) : "—"],
           ["Buyurtmalar summasi", som(metrics?.ordersValue)],
-          ["Kassaga kirim", som(metrics?.cashIn)],
+          ["Kassa sof (oy)", som(metrics?.cashNet)],
           ["Lid → sotuv", pct(metrics?.leadConversion)],
           ["Reklama xarajati", "Ulanmagan"],
           ["CPL / CAC", "Ulanmagan"],
@@ -90,7 +90,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
           </div>
         ))}
       </div>
-      <p className="-mt-3 mb-5 text-xs text-stone-500">Manba: CRM ({monthStart} — {today}, test yozuvlarsiz). Reklama ko'rsatkichlari Meta/Google Ads ulanmaguncha hisoblanmaydi — soxta raqam ko'rsatilmaydi.</p>
+      <p className="-mt-3 mb-5 text-xs text-stone-500">Manba: CRM ({monthStart} — {today}, test yozuvlarsiz). Kassa sof = kirim {som(metrics?.cashIn)} − chiqim {som(metrics?.cashOut)} (qaytarishlar kirimdan ayirilgan) — /pul va hisobot bilan bir xil formula. Reklama ko'rsatkichlari Meta/Google Ads ulanmaguncha hisoblanmaydi — soxta raqam ko'rsatilmaydi.</p>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Yangi topshiriq */}

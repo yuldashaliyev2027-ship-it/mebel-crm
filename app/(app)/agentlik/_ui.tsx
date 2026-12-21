@@ -3,6 +3,7 @@ import Link from "next/link";
 export const TABS = [
   { href: "/agentlik", label: "CEO markazi" },
   { href: "/agentlik/vazifalar", label: "Topshiriqlar" },
+  { href: "/agentlik/kampaniyalar", label: "Kampaniyalar" },
   { href: "/agentlik/hisobotlar", label: "Hisobotlar" },
   { href: "/agentlik/jurnal", label: "Xatolar va audit" },
   { href: "/agentlik/integratsiyalar", label: "Integratsiyalar" },
