@@ -101,10 +101,18 @@ const text = async (page) => (await page.textContent("body")).replace(/\s+/g, " 
   // 6. Viewportlar: gorizontal siljish yo'q
   for (const [w, h] of VIEWPORTS) {
     await page.setViewportSize({ width: w, height: h });
-    for (const p of ["/agentlik", "/agentlik/kampaniyalar?test=1", "/pul"]) {
+    for (const p of ["/", "/agentlik", "/agentlik/kampaniyalar?test=1", "/pul", "/hisobot", "/agentlik/agent/ANALYST"]) {
       await page.goto(BASE + p);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       ok(`Viewport ${w}x${h} ${p} gorizontal siljish yo'q`, over <= 1, "ortiqcha " + over + "px");
+      // Kesilgan (overflow-x-clip ostida yashiringan) element — ataylab scroll qilinadigan konteynerlardan tashqari
+      const clipped = await page.evaluate(() => {
+        const W = window.innerWidth;
+        const scrollable = (e) => { for (let x = e.parentElement; x; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === "auto" || o === "scroll") return true; } return false; };
+        return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > W + 1 && !scrollable(e); })
+          .slice(0, 3).map((e) => e.tagName + "." + String(e.className).slice(0, 40));
+      });
+      ok(`Viewport ${w}x${h} ${p} kesilgan kontent yo'q`, clipped.length === 0, clipped.join(", "));
       await page.screenshot({ path: `${OUT}/shots/${p.replace(/[/?=]+/g, "_")}-${w}x${h}.png`, fullPage: false });
     }
   }

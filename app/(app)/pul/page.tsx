@@ -90,7 +90,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
         .filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString();
 
     return (
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <form className="card flex flex-wrap items-end gap-2" action="/pul">
             <input type="hidden" name="tab" value="kassa" />
