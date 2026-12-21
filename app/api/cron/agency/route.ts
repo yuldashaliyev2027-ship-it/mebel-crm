@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { dispatchPending } from "@/lib/telegram";
 import { processQueue } from "@/lib/agency/runner";
 import { publishAgencyReports, type ReportKind } from "@/lib/agency/reports";
@@ -19,10 +19,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   const kind = req.nextUrl.searchParams.get("kind") ?? "evening";
-  const admin = createAdminClient();
+  const a = tryCreateAdminClient();
+  if (!a.ok) return NextResponse.json({ ok: false, code: a.code, error: a.message }, { status: 503 });
+  const admin = a.client;
   const out: Record<string, unknown> = { kind };
   try {
-    out.queue = await processQueue(admin, 10);
+    out.queue = await processQueue(admin, { limit: 10, deadlineMs: 35_000 });
     const today = tashkentDate();
     const kinds: ReportKind[] = [];
     if (kind === "morning") kinds.push("morning");

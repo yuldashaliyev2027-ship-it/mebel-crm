@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { sendMessage } from "@/lib/telegram";
 import { handleAgencyCommand, isAgencyCommand } from "@/lib/agency/telegram-admin";
 
@@ -7,6 +7,7 @@ const ORDERS_BUTTON = "📦 Buyurtmalarim";
 const customerKeyboard = { reply_markup: { keyboard: [[{ text: ORDERS_BUTTON }]], resize_keyboard: true } };
 
 type Update = {
+  update_id?: number;
   message?: { chat: { id: number; type: string }; text?: string; from?: { first_name?: string } };
 };
 
@@ -26,12 +27,18 @@ export async function POST(req: NextRequest) {
 
   const chat = msg.chat.id;
   const text = msg.text.trim();
-  const admin = createAdminClient();
+  const a = tryCreateAdminClient();
+  if (!a.ok) {
+    // 200 qaytaramiz: aks holda Telegram xabarni cheksiz qayta yuboradi. Kalit qiymati hech qayerga chiqmaydi.
+    console.error(a.code);
+    return NextResponse.json({ ok: false, code: a.code });
+  }
+  const admin = a.client;
 
   try {
     // AI agentlik buyruqlari (faqat rahbariyat). /start <kod> — ulash, bu yerga tushmaydi.
     if (isAgencyCommand(text) && !(text.startsWith("/start") && text.split(/\s+/)[1])) {
-      if (await handleAgencyCommand(admin, chat, text)) return NextResponse.json({ ok: true });
+      if (await handleAgencyCommand(admin, chat, text, update.update_id)) return NextResponse.json({ ok: true });
     }
 
     if (text.startsWith("/start")) {

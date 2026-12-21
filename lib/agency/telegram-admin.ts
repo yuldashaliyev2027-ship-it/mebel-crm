@@ -49,7 +49,7 @@ async function findAdmin(admin: Admin, chat: number): Promise<Member | null> {
 const h = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** true — buyruq agentlikka tegishli edi va javob berildi. */
-export async function handleAgencyCommand(admin: Admin, chat: number, text: string): Promise<boolean> {
+export async function handleAgencyCommand(admin: Admin, chat: number, text: string, updateId?: number): Promise<boolean> {
   const [rawCmd, ...rest] = text.trim().split(/\s+/);
   const cmd = rawCmd.split("@")[0].toLowerCase();
   const arg = rest.join(" ").trim();
@@ -64,7 +64,6 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
   }
   const cid = m.company_id;
   const actor = `tg:${m.id}`;
-  await admin.rpc("ai_ensure_agents", { p_company: cid });
   const log = (action: string, details: Record<string, unknown> = {}) =>
     admin.rpc("_ai_log", { p_company: cid, p_task: null, p_actor: "telegram", p_action: action, p_details: { member: m.full_name, ...details } });
 
@@ -104,8 +103,12 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
         await sendMessage(chat, `Matn yozing: ${cmd} divanlar uchun Reels`);
         return true;
       }
-      const r = await createFromCommand(admin, { companyId: cid, kind, text: arg || "Joriy oy CRM tahlili", actor });
-      if (!r.duplicate) await processQueue(admin, 5);
+      // Agentlarni ulash — faqat topshiriq berish (aniq yozish amali) vaqtida, tasdiqlangan rahbar uchun (QA P0-04)
+      await admin.rpc("ai_ensure_agents", { p_company: cid });
+      // Telegram update_id — bir xabar qayta yetkazilsa ham ikkinchi topshiriq yaratilmaydi (QA P1-02)
+      const r = await createFromCommand(admin, { companyId: cid, kind, text: arg || "Joriy oy CRM tahlili", actor,
+        sourceRequest: updateId != null ? `tg:${updateId}` : null });
+      if (!r.duplicate) await processQueue(admin, { limit: 5, deadlineMs: 20_000 });
       const { data: kids } = await admin.from("ai_tasks").select("code, agent_code, status").eq("parent_id", r.parent.id).order("created_at");
       await sendMessage(
         chat,
@@ -174,7 +177,7 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
       }
       const { data, error } = await admin.rpc("ai_decide_task", { p_task: t.id, p_approve: cmd === "/approve", p_note: why.join(" ") || null, p_actor: actor });
       await sendMessage(chat, error ? `❌ ${h(error.message)}` : `✅ ${code.toUpperCase()} → ${data}`);
-      if (!error) await processQueue(admin, 5);
+      if (!error) await processQueue(admin, { limit: 5, deadlineMs: 20_000 });
       return true;
     }
 
