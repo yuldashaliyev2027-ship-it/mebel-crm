@@ -16,14 +16,25 @@ trap 'rm -rf "$LOG"' EXIT
 
 dropdb --if-exists "$DB" && createdb "$DB"
 psql -q -X -d "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/_bootstrap.sql >/dev/null
-for f in supabase/migrations/*.sql; do
+# MIGRATION_ORDER="0001_init 0002_leads ..." — production tartibini simulyatsiya qilish uchun
+# (bo'sh bo'lsa: fayl nomi tartibi). POST_MIGRATION_SQL — migratsiyalardan keyingi SQL.
+if [[ -n "${MIGRATION_ORDER:-}" ]]; then
+  migs=(); for m in $MIGRATION_ORDER; do migs+=("supabase/migrations/${m%.sql}.sql"); done
+else
+  migs=(supabase/migrations/*.sql)
+fi
+for f in "${migs[@]}"; do
   case "$f" in *_down.sql) continue ;; esac
+  [[ -f "$f" ]] || { echo "MIGRATSIYA YO'Q: $f"; exit 1; }
   # pg_net lokalda yo'q — stub bootstrap'da
   if ! sed 's/^create extension if not exists pg_net;//' "$f" | psql -q -X -d "$DB" -v ON_ERROR_STOP=1 >"$LOG/mig.out" 2>&1; then
     echo "MIGRATSIYA XATO: $f"; cat "$LOG/mig.out"; exit 1
   fi
 done
-echo "Migratsiyalar: OK"
+if [[ -n "${POST_MIGRATION_SQL:-}" ]]; then
+  psql -q -X -d "$DB" -v ON_ERROR_STOP=1 -c "$POST_MIGRATION_SQL" || { echo "POST_MIGRATION_SQL XATO"; exit 1; }
+fi
+echo "Migratsiyalar: OK (${#migs[@]} fayl)"
 
 # 1) Salbiy nazorat — runner xatoni ko'ra olishini isbotlaydi
 run_one() { # $1 = fayl; natija: $LOG/out, qaytish kodi = psql kodi
