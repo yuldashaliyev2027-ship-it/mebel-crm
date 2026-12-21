@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePerm } from "@/lib/session";
 import { AGENTS, driveUrl } from "@/lib/agency/agents";
 import { crmMetrics } from "@/lib/agency/runner";
 import { llmStatus } from "@/lib/agency/llm";
+import { agentView, type RuntimeRow } from "@/lib/agency/status";
+import { randomUUID } from "node:crypto";
 import { tashkentDate } from "@/lib/agency/ids";
-import { createTaskAction, pauseAction, approveExternalAction, rejectExternalAction, runQueueAction } from "./actions";
-import { AgencyHeader, Flash, StatusBadge, btnGreen, card, fmtDate, som, pct } from "./_ui";
+import { createTaskAction, initAgentsAction, pauseAction, approveExternalAction, rejectExternalAction, runQueueAction } from "./actions";
+import { AgencyHeader, AgentStateBadge, Flash, btnGreen, card, fmtDate, som, pct } from "./_ui";
 
 export const dynamic = "force-dynamic";
 
 const KIND_OPTIONS = [
   ["task", "Umumiy (CEO o'zi taqsimlaydi)"],
+  ["campaign", "To'liq marketing kampaniya (6 agent)"],
   ["content", "Kontent reja"],
   ["copywriter", "Matn / post"],
   ["smm", "SMM post + kalendar"],
@@ -26,30 +28,27 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
   const { company, member } = await requirePerm("team.manage");
   const sp = await searchParams;
   const supabase = await createClient();
-  await supabase.rpc("ai_ensure_agents", { p_company: company.id });
+  // Sahifa ochilganda bazaga HECH NARSA yozilmaydi (QA P0-04). Faqat o'qish, foydalanuvchi sessiyasi bilan.
 
   const today = tashkentDate();
   const monthStart = today.slice(0, 8) + "01";
-  const [ctl, agents, tasks, approvals, actions, reports, metrics] = await Promise.all([
+  const [ctl, agents, runtime, approvals, actions, reports, metrics] = await Promise.all([
     supabase.from("ai_control").select("paused, paused_reason, monthly_budget").eq("company_id", company.id).maybeSingle(),
     supabase.from("ai_agents").select("code, status").eq("company_id", company.id),
-    supabase.from("ai_tasks").select("agent_code, status").eq("company_id", company.id).eq("is_test", false),
+    supabase.rpc("ai_agent_runtime", { p_company: company.id }),
     supabase.from("ai_tasks").select("id, code, title, agent_code, updated_at").eq("company_id", company.id).eq("status", "APPROVAL").order("updated_at").limit(10),
     supabase.from("ai_external_actions").select("id, kind, target, summary, amount, created_at").eq("company_id", company.id).eq("status", "PENDING").limit(10),
     supabase.from("ai_reports").select("id, kind, period_start, period_end, created_at").eq("company_id", company.id).order("created_at", { ascending: false }).limit(5),
-    crmMetrics(createAdminClient(), company.id, monthStart, today).catch(() => null),
+    crmMetrics(supabase, company.id, monthStart, today).catch(() => null),
   ]);
 
   const paused = !!ctl.data?.paused;
   const isOwner = member.role === "owner";
   const statusOf = new Map((agents.data ?? []).map((a) => [a.code, a.status as string]));
-  const counts = new Map<string, Record<string, number>>();
-  for (const t of tasks.data ?? []) {
-    const c = counts.get(t.agent_code) ?? {};
-    c[t.status] = (c[t.status] ?? 0) + 1;
-    counts.set(t.agent_code, c);
-  }
+  const rows = ((runtime.data ?? []) as RuntimeRow[]).map((r) => ({ ...r, usd_paid: Number(r.usd_paid), usd_synthetic: Number(r.usd_synthetic) }));
   const llm = llmStatus();
+  const registered = (agents.data ?? []).length > 0;
+  const requestId = randomUUID();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -98,6 +97,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
         <div className={card + " lg:col-span-2"}>
           <h2 className="mb-3 text-lg font-semibold text-emerald-900">CEO AI ga topshiriq</h2>
           <form action={createTaskAction} className="space-y-3">
+            <input type="hidden" name="request_id" value={requestId} />
             <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
               <select name="kind" className="input">
                 {KIND_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -115,7 +115,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
             <button className="btn-ghost text-sm">⚙️ Navbatni hozir ishga tushirish</button>
           </form>
           <p className="mt-3 text-xs text-stone-500">
-            LLM (Claude): {llm.ready ? `ulangan, ${llm.model}, oylik chegara $${llm.monthlyUsd}` : "o'chiq — matn yozuvchi agentlar tayyor prompt paketini beradi (pul sarflanmaydi)"}.
+            AI provider: {llm.ready ? `ulangan (${llm.provider}, ${llm.model}), oylik chegara $${llm.monthlyUsd}` : `${llm.state} — real topshiriqda matn agentlari tayyor prompt paketini qaytaradi (pul sarflanmaydi); TEST topshiriqlar sintetik mock bilan ishlaydi`}.
           </p>
         </div>
 
@@ -150,25 +150,36 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      {/* Agentlar */}
-      <h2 className="mb-3 mt-6 text-lg font-semibold text-emerald-900">7 ta agent</h2>
+      {/* Agentlar — haqiqiy ish holati (QA P2-01) */}
+      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-emerald-900">7 ta agent</h2>
+        {!registered && (
+          <form action={initAgentsAction}><button className={btnGreen}>Agentlarni ulash</button></form>
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {AGENTS.map((a) => {
-          const c = counts.get(a.code) ?? {};
-          const st = statusOf.get(a.code) ?? "draft";
+          const v = agentView({ agent: a, registered: statusOf.has(a.code), dbStatus: statusOf.get(a.code), paused, providerState: llm.state, rows });
+          const n = (k: "pending" | "done" | "blocked" | "failed") => (v.real?.[k] ?? 0);
+          const tn = (k: "pending" | "done" | "blocked" | "failed") => (v.test?.[k] ?? 0);
           return (
             <Link key={a.code} href={`/agentlik/agent/${a.code}`} className={card + " !p-4 transition hover:border-emerald-400"}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="font-semibold">{a.name}</div>
-                <span className={`rounded px-2 py-0.5 text-xs ${st === "active" ? "bg-emerald-100 text-emerald-800" : st === "pilot" ? "bg-sky-100 text-sky-800" : "bg-stone-100 text-stone-600"}`}>{st}</span>
+                <AgentStateBadge s={v.state} />
               </div>
-              <div className="mt-1 text-xs text-stone-500">{a.agentId}</div>
-              <div className="mt-2 line-clamp-2 text-sm text-stone-700">{a.short}</div>
-              <div className="mt-3 flex flex-wrap gap-1 text-xs">
-                {Object.entries(c).map(([s, n]) => <span key={s} className="flex items-center gap-1"><StatusBadge s={s} /> {n}</span>)}
-                {Object.keys(c).length === 0 && <span className="text-stone-400">Topshiriq yo'q</span>}
-              </div>
-              <div className="mt-2 text-xs text-stone-500">{a.executor === "deterministic" ? "Ishlaydi (LLMsiz, bepul)" : llm.ready ? "LLM bilan ishlaydi" : "LLM o'chiq → prompt paketi"}</div>
+              <div className="mt-1 text-xs text-stone-500">{a.agentId} · {v.provider}</div>
+              <div className="mt-2 line-clamp-2 text-xs text-stone-700">{v.reason}</div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-2 text-xs text-stone-600">
+                <dt>Real: kutmoqda/bajarildi</dt><dd className="text-right">{n("pending")}/{n("done")}</dd>
+                <dt>Real: blok/xato</dt><dd className="text-right">{n("blocked")}/{n("failed")}</dd>
+                <dt>🧪 Test: bajarildi</dt><dd className="text-right">{tn("done")}</dd>
+                <dt>Oxirgi ish</dt><dd className="text-right">{fmtDate(v.lastRunAt)}</dd>
+                <dt>Oxirgi muvaffaqiyat</dt><dd className="text-right">{fmtDate(v.lastSuccessAt)}</dd>
+                <dt>Pullik xarajat</dt><dd className="text-right">${v.costUsd.toFixed(2)}</dd>
+              </dl>
+              {v.lastError && v.lastErrorAt && <div className="mt-1 line-clamp-1 text-xs text-rose-700">Xato ({fmtDate(v.lastErrorAt)}): {v.lastError}</div>}
+              <div className="mt-1 text-xs text-stone-400">Rejim: {v.mode === "REAL" ? "real" : v.mode === "TEST_ONLY" ? "faqat test (mock)" : "—"}</div>
             </Link>
           );
         })}

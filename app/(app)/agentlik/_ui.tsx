@@ -40,15 +40,32 @@ const STATUS_STYLE: Record<string, string> = {
   DONE: "bg-emerald-100 text-emerald-800",
   FAILED: "bg-rose-100 text-rose-800",
   BLOCKED: "bg-stone-300 text-stone-800",
+  CANCELLED: "bg-stone-200 text-stone-500 line-through",
 };
 export const STATUS_LABEL: Record<string, string> = {
   BACKLOG: "Rejada", READY: "Tayyor", IN_PROGRESS: "Bajarilmoqda", REVIEW: "Sifat nazorati",
-  APPROVAL: "Boss tasdig'i", DONE: "Bajarildi", FAILED: "Xato", BLOCKED: "Bloklangan",
+  APPROVAL: "Boss tasdig'i", DONE: "Bajarildi", FAILED: "Xato", BLOCKED: "Bloklangan", CANCELLED: "Bekor qilindi",
 };
 export const STATUSES = Object.keys(STATUS_LABEL);
 
 export function StatusBadge({ s }: { s: string }) {
   return <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[s] ?? "bg-stone-100"}`}>{STATUS_LABEL[s] ?? s}</span>;
+}
+
+const AGENT_STATE_STYLE: Record<string, [string, string]> = {
+  NOT_CONFIGURED: ["bg-stone-100 text-stone-600", "Ulanmagan"],
+  CONFIGURED: ["bg-sky-100 text-sky-800", "Sozlangan"],
+  MOCK_ONLY: ["bg-yellow-100 text-yellow-800", "Faqat mock"],
+  READY_FOR_TEST: ["bg-yellow-100 text-yellow-900", "Test uchun tayyor"],
+  READY: ["bg-emerald-100 text-emerald-800", "Tayyor"],
+  RUNNING: ["bg-amber-100 text-amber-800", "Ishlayapti"],
+  BLOCKED: ["bg-stone-300 text-stone-800", "Bloklangan"],
+  FAILED: ["bg-rose-100 text-rose-800", "Xato"],
+  DISABLED: ["bg-stone-200 text-stone-600", "O'chirilgan"],
+};
+export function AgentStateBadge({ s }: { s: string }) {
+  const [cls, label] = AGENT_STATE_STYLE[s] ?? ["bg-stone-100", s];
+  return <span title={s} className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
 }
 
 export function Flash({ msg }: { msg?: string }) {
