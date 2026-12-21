@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { STAGES, STAGE_LABEL, type Stage } from "@/lib/agency/content";
 
 export const TABS = [
   { href: "/agentlik", label: "CEO markazi" },
   { href: "/agentlik/vazifalar", label: "Topshiriqlar" },
   { href: "/agentlik/kampaniyalar", label: "Kampaniyalar" },
+  { href: "/agentlik/kontent", label: "Kontent fabrikasi" },
   { href: "/agentlik/hisobotlar", label: "Hisobotlar" },
   { href: "/agentlik/jurnal", label: "Xatolar va audit" },
   { href: "/agentlik/integratsiyalar", label: "Integratsiyalar" },
@@ -91,3 +93,11 @@ export function pct(n: number | null | undefined) {
   if (n == null || !Number.isFinite(n)) return "Ma'lumot yo'q";
   return (n * 100).toFixed(1).replace(".", ",") + "%";
 }
+
+const STAGE_STYLE: Partial<Record<Stage, string>> = {
+  QC: "bg-violet-100 text-violet-800", APPROVAL: "bg-orange-100 text-orange-800", READY: "bg-emerald-100 text-emerald-800", ANALYTICS: "bg-sky-100 text-sky-800",
+};
+export function StageBadge({ s }: { s: Stage }) {
+  return <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${STAGE_STYLE[s] ?? "bg-stone-100 text-stone-700"}`}>{STAGES.indexOf(s) + 1}. {STAGE_LABEL[s]}</span>;
+}
+

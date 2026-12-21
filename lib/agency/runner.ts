@@ -117,7 +117,6 @@ export async function promoteReady(admin: Admin, companyId?: string): Promise<nu
 // ---------------------------------------------------------------------
 // Analyst: CRM (Supabase) dan haqiqiy ma'lumot
 // ---------------------------------------------------------------------
-const WON = new Set(["won", "converted"]);
 const SOURCE_LABEL: Record<string, string> = {
   instagram: "Instagram", telegram: "Telegram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook",
   phone: "Telefon", referral: "Tavsiya", zayd_market: "Mebel Market", other: "Boshqa",
