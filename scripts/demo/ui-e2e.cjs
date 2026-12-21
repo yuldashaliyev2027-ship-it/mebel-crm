@@ -77,7 +77,13 @@ const text = async (page) => (await page.textContent("body")).replace(/\s+/g, " 
   const code = page.url().split("/").pop().split("?")[0];
   ok("UI kampaniya yaratildi (TEST- ID)", /^TEST-/.test(code), code);
   await page.screenshot({ path: OUT + "/shots/campaign-parent.png", fullPage: true });
-  const kids = sql(`select string_agg(c.agent_code||':'||c.status, ',' order by c.created_at) from ai_tasks c join ai_tasks p on p.id=c.parent_id where p.code='${code}'`);
+  // Bosqichlar fonda yuradi: COPY APPROVAL'ga yetguncha 30 s gacha kutamiz.
+  let kids = "";
+  for (let i = 0; i < 30; i++) {
+    kids = sql(`select string_agg(c.agent_code||':'||c.status, ',' order by c.created_at) from ai_tasks c join ai_tasks p on p.id=c.parent_id where p.code='${code}'`);
+    if (/COPY:APPROVAL/.test(kids) && /CONTENT:DONE/.test(kids)) break;
+    await page.waitForTimeout(1000);
+  }
   ok("Kampaniya bosqichlari", /COPY:APPROVAL/.test(kids) && /CONTENT:DONE/.test(kids), kids);
   await page.goto(BASE + "/agentlik");
   t = await text(page);
