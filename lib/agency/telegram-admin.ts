@@ -77,7 +77,7 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
     case "/agents": {
       const [{ data: agents }, { data: open }, { data: ctrl }] = await Promise.all([
         admin.from("ai_agents").select("code, name, status").eq("company_id", cid),
-        admin.from("ai_tasks").select("agent_code, status").eq("company_id", cid).not("status", "in", "(DONE)"),
+        admin.from("ai_tasks").select("agent_code, status").eq("company_id", cid).eq("is_test", false).not("status", "in", "(DONE)"),
         admin.from("ai_control").select("paused, paused_reason").eq("company_id", cid).maybeSingle(),
       ]);
       const llm = llmStatus();
@@ -118,12 +118,12 @@ export async function handleAgencyCommand(admin: Admin, chat: number, text: stri
     case "/tasks": {
       const { data } = await admin
         .from("ai_tasks")
-        .select("code, agent_code, status, title")
+        .select("code, agent_code, status, title, is_test")
         .eq("company_id", cid)
         .not("status", "eq", "DONE")
         .order("created_at", { ascending: false })
         .limit(15);
-      await sendMessage(chat, data?.length ? "<b>Ochiq topshiriqlar</b>\n" + data.map((t) => `• ${t.code} [${t.status}] ${t.agent_code}: ${h(t.title.slice(0, 60))}`).join("\n") : "Ochiq topshiriq yo'q.");
+      await sendMessage(chat, data?.length ? "<b>Ochiq topshiriqlar</b>\n" + data.map((t) => `• ${t.code}${t.is_test ? " 🧪TEST" : ""} [${t.status}] ${t.agent_code}: ${h(t.title.slice(0, 60))}`).join("\n") : "Ochiq topshiriq yo'q.");
       return true;
     }
 

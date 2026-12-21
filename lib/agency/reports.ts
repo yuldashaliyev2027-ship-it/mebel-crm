@@ -47,9 +47,10 @@ export async function buildAgencyReport(admin: SupabaseClient, companyId: string
 
   const [m, done, open, approvals, errors, extPending, ctrl] = await Promise.all([
     crmMetrics(admin, companyId, from, to),
-    admin.from("ai_tasks").select("code, agent_code, title").eq("company_id", companyId).eq("status", "DONE").gte("updated_at", fromTs).lt("updated_at", toTs).limit(50),
-    admin.from("ai_tasks").select("status").eq("company_id", companyId).in("status", ["READY", "IN_PROGRESS", "REVIEW", "BLOCKED", "FAILED", "BACKLOG"]),
-    admin.from("ai_tasks").select("code, title").eq("company_id", companyId).eq("status", "APPROVAL").limit(20),
+    admin.from("ai_tasks").select("code, agent_code, title").eq("company_id", companyId).eq("is_test", false).eq("status", "DONE").gte("updated_at", fromTs).lt("updated_at", toTs).limit(50),
+    admin.from("ai_tasks").select("status").eq("company_id", companyId).eq("is_test", false).in("status", ["READY", "IN_PROGRESS", "REVIEW", "BLOCKED", "FAILED", "BACKLOG"]),
+    // Tasdiq kutayotganlar — TEST bo'lsa ham Boss ko'rishi kerak, lekin belgilanadi
+    admin.from("ai_tasks").select("code, title, is_test").eq("company_id", companyId).eq("status", "APPROVAL").limit(20),
     admin.from("ai_errors").select("agent_code, message").eq("company_id", companyId).gte("created_at", fromTs).lt("created_at", toTs).limit(20),
     admin.from("ai_external_actions").select("kind, target, summary, amount").eq("company_id", companyId).eq("status", "PENDING").limit(20),
     admin.from("ai_control").select("paused, paused_reason").eq("company_id", companyId).maybeSingle(),
@@ -82,7 +83,7 @@ export async function buildAgencyReport(admin: SupabaseClient, companyId: string
     lines.push(`<b>⚠️ Muammolar (${errors.data.length})</b>`);
     for (const e of errors.data.slice(0, 5)) lines.push(`• ${e.agent_code ?? ""}: ${h(String(e.message).slice(0, 120))}`);
   }
-  const waiting = [...(approvals.data ?? []).map((a) => `${a.code} — ${h(a.title)}`), ...(extPending.data ?? []).map((x) => `${x.kind} → ${h(x.target)}: ${h(x.summary)}`)];
+  const waiting = [...(approvals.data ?? []).map((a) => `${a.code}${a.is_test ? " 🧪TEST" : ""} — ${h(a.title)}`), ...(extPending.data ?? []).map((x) => `${x.kind} → ${h(x.target)}: ${h(x.summary)}`)];
   lines.push("");
   lines.push(`<b>🔐 Boss tasdig'i kutilmoqda: ${waiting.length}</b>`);
   for (const w of waiting.slice(0, 8)) lines.push(`• ${w}`);
