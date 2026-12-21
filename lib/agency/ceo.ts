@@ -2,8 +2,9 @@
 // Deterministik — pullik model chaqirmaydi. LLM ulansa, faqat agentlarning o'z ishi uchun ishlatiladi.
 
 import { AGENT_BY_CODE, type AgentCode } from "./agents.ts";
+import { contentTypeFor, extractDiscounts, extractMoney, validateOutput, type ContentType, type VerifiedFact } from "./qc.ts";
 
-export type CommandKind = "task" | "content" | "copywriter" | "smm" | "seo" | "ads" | "analytics" | "budget";
+export type CommandKind = "task" | "content" | "copywriter" | "smm" | "seo" | "ads" | "analytics" | "budget" | "campaign";
 
 export type PlannedStep = {
   step: number;
@@ -23,6 +24,7 @@ export type Plan = {
 };
 
 const KEYWORDS: [CommandKind, RegExp][] = [
+  ["campaign", /marketing kampaniya|kunlik (marketing )?kampaniya|to'liq kampaniya/i],
   ["ads", /reklama|target|meta ads|google ads|budjet|byudjet|kampaniya|lid narxi|cpl|roas/i],
   ["seo", /seo|google maps|xarita|qidiruv|search console|business profile|sayt/i],
   ["smm", /instagram|telegram kanal|tiktok|youtube|facebook|reels|stories|story|canva|smm/i],
@@ -46,6 +48,17 @@ export function plan(kindIn: CommandKind, textIn: string): Plan {
   const t = text || "Umumiy marketing holati";
   const steps: PlannedStep[] = [];
   switch (kind) {
+    case "campaign":
+      // To'liq kampaniya: 6 mutaxassis. Bog'liqlik DAG — bitta agent yiqilsa mustaqil tarmoqlar ishlayveradi.
+      steps.push(
+        step(1, "CONTENT", `Kampaniya strategiyasi: ${t}`, "Auditoriya, asosiy xabar, 7 kunlik kanal rejasi, o'lchov kartasi.", "Bitta auditoriya + o'lchanadigan CTA", [], "P0"),
+        step(2, "COPY", `Kampaniya matnlari: ${t}`, "Strategiya asosida A/B matnlar, hook, CTA. Narx/chegirma — faqat tasdiqlangan.", "Kamida 2 variant", [1]),
+        step(3, "SMM", `7 kunlik kontent kalendari: ${t}`, "Kunma-kun format, kadr rejasi, nashr vaqti taklifi (nashr — Boss tasdig'idan keyin).", "7 kun × 1 post", [2]),
+        step(4, "SEO", `SEO va qidiruv: ${t}`, "Kalit so'zlar, Google Business Profile, sahifa sarlavhalari.", "Dalilli topilmalar ro'yxati", [1]),
+        step(5, "TARGET", `Reklama rejasi (qoralama): ${t}`, "Auditoriya, A/B, to'xtatish mezoni. Budjet summasi — Boss belgilaydi. Akkauntda hech narsa yoqilmaydi.", "Bir o'zgaruvchili test rejasi", [2]),
+        step(6, "ANALYST", `Bazaviy KPI: ${t}`, "Joriy oy lid, konversiya, kassa — o'lchov bazasi. Yo'q ma'lumot — MISSING.", "Tekshirilgan KPI bazasi", [], "P0"),
+      );
+      break;
     case "content":
       steps.push(
         step(1, "CONTENT", `Kontent brifi: ${t}`, "Auditoriya, asosiy xabar, kanal, CTA va o'lchov kartasi.", "Bitta auditoriya + bitta o'lchanadigan CTA"),
@@ -85,44 +98,32 @@ export function plan(kindIn: CommandKind, textIn: string): Plan {
 }
 
 // ---------------------------------------------------------------------
-// Sifat nazorati
+// Sifat nazorati — qc.ts (kontekst + manbali faktlar). Bu yerda moslik uchun qisqa o'ram.
 // ---------------------------------------------------------------------
-export type QcResult = { pass: boolean; issues: string[] };
+export type QcResult = { pass: boolean; issues: string[]; retryable: boolean };
 
-const RISKY: [RegExp, string][] = [
-  [/kafolat/i, "kafolat va'dasi"],
-  [/\d+\s?%\s?(chegirma|skidka|arzon)/i, "chegirma foizi"],
-  [/eng arzon|eng yaxshi|raqobatsiz|1-raqamli/i, "isbotsiz ustunlik da'vosi"],
-  [/\d[\d\s]{2,}\s?(so['‘’]?m|sum|uzs)/i, "narx"],
-  [/bepul yetkaz/i, "bepul yetkazish va'dasi"],
-  [/qimor|lotereya|tavakkal o'yin/i, "islomiy qadriyatlarga zid mexanika"],
-];
+/** Boss matnidagi tasdiqlangan faktlar → manbali faktlar (source: boss) */
+export function bossFacts(approved: string[] = []): VerifiedFact[] {
+  return approved.flatMap((t) => [
+    { kind: "claim" as const, text: t, source: "boss" },
+    ...extractMoney(t).map((amount) => ({ kind: "price" as const, amount, source: "boss" })),
+    ...extractDiscounts(t).map((percent) => ({ kind: "discount" as const, percent, source: "boss" })),
+  ]);
+}
 
-/**
- * QC qoidalari:
- *  - natija bo'sh bo'lmasin, summary bo'lsin;
- *  - tasdiqlanmagan narx/chegirma/kafolat bo'lmasin (input.approved_facts da bo'lsa — ruxsat);
- *  - Analyst: KPI qiymatlari raqam yoki null (NaN/Infinity yo'q), manba ko'rsatilgan.
- */
-export function review(agent: AgentCode, output: unknown, approvedFacts: string[] = []): QcResult {
-  const issues: string[] = [];
-  if (!output || typeof output !== "object" || Object.keys(output as object).length === 0) {
-    return { pass: false, issues: ["Natija bo'sh"] };
-  }
-  const o = output as Record<string, unknown>;
-  if (typeof o.summary !== "string" || o.summary.trim().length < 10) issues.push("Qisqacha xulosa (summary) yo'q");
-
-  if (agent === "ANALYST") {
-    const bad = JSON.stringify(o, (_k, v) => (typeof v === "number" && !Number.isFinite(v) ? "__BAD__" : v)).includes("__BAD__");
-    if (bad) issues.push("KPI ichida NaN/Infinity bor");
-    if (!o.sources || !Array.isArray(o.sources) || o.sources.length === 0) issues.push("Ma'lumot manbasi ko'rsatilmagan");
-  } else {
-    const text = JSON.stringify(o.deliverables ?? o);
-    const facts = approvedFacts.join(" ").toLowerCase();
-    for (const [re, label] of RISKY) {
-      const m = text.match(re);
-      if (m && !facts.includes(m[0].toLowerCase())) issues.push(`Tasdiqlanmagan ${label}: "${m[0]}"`);
-    }
-  }
-  return { pass: issues.length === 0, issues };
+export function review(
+  agent: AgentCode,
+  output: unknown,
+  approvedFacts: string[] = [],
+  ctx: { kind?: string; facts?: VerifiedFact[]; taskIsTest?: boolean; contentType?: ContentType } = {},
+): QcResult {
+  const v = validateOutput({
+    agent,
+    contentType: ctx.contentType ?? contentTypeFor(agent, ctx.kind),
+    output,
+    facts: [...bossFacts(approvedFacts), ...(ctx.facts ?? [])],
+    taskIsTest: ctx.taskIsTest ?? false,
+    trustedProducer: agent === "ANALYST" || agent === "CEO", // ikkalasi ham server kodi (LLM emas)
+  });
+  return { pass: v.pass, retryable: v.retryable, issues: v.issues.map((i) => i.message) };
 }
