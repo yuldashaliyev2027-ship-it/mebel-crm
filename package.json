@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:agency": "node --experimental-strip-types --no-warnings --test tests/agency/*.test.ts",
-    "test:integration": "node --conditions=react-server --experimental-strip-types --no-warnings --test --test-concurrency=1 tests/integration/*.test.ts"
+    "test:integration": "node --conditions=react-server --experimental-strip-types --no-warnings --test --test-concurrency=1 tests/integration/*.test.ts",
+    "test:lead-limit": "node --experimental-strip-types --no-warnings --test tests/lead-limit/lead-limit.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
