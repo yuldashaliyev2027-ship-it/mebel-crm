@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:lead-limit": "node --experimental-strip-types --no-warnings --test tests/lead-limit/lead-limit.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

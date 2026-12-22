@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/leads";
 import { dispatchPending } from "@/lib/telegram";
+import { checkLeadLimit, clientIp, isHoneypot } from "@/lib/lead-limit";
+import { leadLimitHit } from "@/lib/lead-limit-db";
 
 /**
  * Universal lid qabul qiluvchi: Make.com, Albato, Zapier, sayt formasi.
@@ -33,6 +35,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     return NextResponse.json({ ok: false, error: "Ma'lumot o'qilmadi" }, { status: 400 });
   }
   for (const [k, v] of req.nextUrl.searchParams) if (!(k in data)) data[k] = v;
+
+  // Bot yashirin maydonni to'ldirgan bo'lsa — lid yaratmaymiz, lekin "ok" qaytaramiz (bot sezmasin)
+  if (isHoneypot(data)) return NextResponse.json({ ok: true });
 
   // Tashqi buyurtma tarkibi (Mebel Market): { order: { no, items: [...], advance, total, region, address, lat, lng } }
   const orderData = sanitizeOrder(data.order);
@@ -72,6 +77,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
   if (!name && (first || last)) name = `${first} ${last}`.trim();
   const phone = normalizePhone(phoneRaw);
+
+  // So'rovlar limiti (IP, telefon, havola bo'yicha). Baza ishlamasa — lid yo'qolmasin, o'tkazamiz.
+  const limit = await checkLeadLimit({ token, ip: clientIp(req.headers), phone: phone ?? (phoneRaw || null) }, leadLimitHit);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { ok: false, error: "So'rovlar juda ko'p. Birozdan keyin qayta urinib ko'ring." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
   if (phoneRaw && !phone) extra.unshift(`Telefon (formadan): ${phoneRaw}`);
   if (!name && !phoneRaw) return NextResponse.json({ ok: false, error: "Ism yoki telefon kerak" }, { status: 422 });
 
