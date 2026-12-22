@@ -1,0 +1,27 @@
+# IBRAT: bilimlar xaritasiga kirmaydigan fayllar (maxfiy, katta yoki foydasiz)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets/
+**/secrets/**
+node_modules/
+.next/
+dist/
+static/dist/
+build/
+out/
+coverage/
+graphify-out/
+docs/screenshots/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.zip
+*.bundle
+package-lock.json
+pnpm-lock.yaml
+yarn.lock

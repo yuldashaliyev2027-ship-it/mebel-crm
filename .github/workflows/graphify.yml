@@ -1,0 +1,31 @@
+# .github/workflows/graphify.yml — TAYYOR SHABLON, HALI YUKLANMAGAN.
+# Har push'da bilimlar xaritasini AI'siz yangilaydi va artefakt sifatida saqlaydi.
+# GitHub Actions: ochiq repo'da bepul, yopiq repo'da oyiga 2000 daqiqa bepul (bitta ishga ~1 daqiqa).
+name: graphify
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: graphify o'rnatish (versiya mahkamlangan)
+        run: pip install "graphifyy==0.9.132"
+      - name: Xarita (faqat kod, AI'siz)
+        env: { GRAPHIFY_NO_TIPS: "1", GRAPHIFY_NO_CTA: "1" }
+        run: graphify extract . --code-only --no-cluster && graphify cluster-only . --no-label
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graphify-out
+          path: |
+            graphify-out/graph.json
+            graphify-out/GRAPH_REPORT.md
+            graphify-out/graph.html
+          retention-days: 14
