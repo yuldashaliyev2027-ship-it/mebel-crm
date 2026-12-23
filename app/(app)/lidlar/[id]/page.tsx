@@ -39,7 +39,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     supabase
       .from("leads")
       .select(
-        "id, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, customer_id, lost_reason, created_at, merged_into, assignee:members!assigned_to(full_name)",
+        "id, is_test, full_name, phone, source, stage, interest, budget, next_contact_at, assigned_to, customer_id, lost_reason, created_at, merged_into, assignee:members!assigned_to(full_name)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -83,7 +83,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{lead.full_name}</h1>
+          <h1 className="text-2xl font-bold">{lead.full_name} {lead.is_test && <span className="text-sm text-amber-800">TEST</span>}</h1>
           <p className="text-sm text-slate-600">
             {SOURCE_LABEL[lead.source as LeadSource]} · {STAGE_LABEL[stage]}
             {assignee && <> · Mas&apos;ul: {assignee.full_name}</>}
@@ -147,7 +147,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         />
       )}
 
-      {(stage === "offer" || stage === "negotiation") && can(member, "orders.edit") && lead.phone && (
+      {(stage === "offer" || stage === "negotiation") && !lead.is_test && can(member, "orders.edit") && lead.phone && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-100 bg-brand-50 p-3 text-sm">
           <span>Mijoz rozi bo&apos;ldimi? Buyurtma saqlansa, lid avtomatik &quot;Tasdiqlandi&quot;ga o&apos;tadi va Buyurtmalar bo&apos;limiga tushadi.</span>
           <Link href={`/buyurtmalar/yangi?lid=${lead.id}`} className="btn py-1">Buyurtma ochish</Link>
@@ -166,7 +166,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               Buyurtmani ochish
             </Link>
           )}
-          {!linkedOrders.length && can(member, "orders.edit") && lead.phone && (
+          {!linkedOrders.length && !lead.is_test && can(member, "orders.edit") && lead.phone && (
             <Link href={`/buyurtmalar/yangi?lid=${lead.id}`} className="btn bg-emerald-600 py-1 hover:bg-emerald-700">
               Buyurtma ochish
             </Link>

@@ -28,15 +28,18 @@ export default async function NewOrderPage({
   const [{ catalog, factories, canCost }, leadRes, custRes] = await Promise.all([
     loadOrderFormData(member),
     lid
-      ? supabase.from("leads").select("id, full_name, phone, interest, stage, customer_id, external_data").eq("id", lid).maybeSingle()
+      ? supabase.from("leads").select("id, is_test, full_name, phone, interest, stage, customer_id, external_data").eq("id", lid).maybeSingle()
       : Promise.resolve({ data: null }),
     mijoz
-      ? supabase.from("customers").select("id, full_name, phone, address").eq("id", mijoz).maybeSingle()
+      ? supabase.from("customers").select("id, is_test, full_name, phone, address").eq("id", mijoz).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
   const lead = leadRes.data;
   const cust = custRes.data;
+  if (lead?.is_test || cust?.is_test) {
+    return <p className="card text-amber-900" role="alert">TEST yozuvidan haqiqiy buyurtma ochilmaydi.</p>;
+  }
 
   // Tashqi buyurtma (Mebel Market) bo'lsa — mahsulotlar katalog bilan moslanib formaga tushadi
   const ext = (lead?.external_data ?? null) as ExtOrder | null;

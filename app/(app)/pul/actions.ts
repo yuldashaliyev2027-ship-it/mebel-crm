@@ -1,5 +1,6 @@
 "use server";
 
+import { validAmount, validDay } from "@/lib/finance";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
@@ -22,21 +23,26 @@ export type PaymentInput = {
 
 export async function addPayment(input: PaymentInput): Promise<{ error?: string }> {
   const { company, member } = await requirePerm("money.edit");
-  if (!(input.amount > 0)) return { error: "Summani kiriting" };
+  if (!validAmount(input.amount)) return { error: "Summani musbat, butun so‘mda kiriting" };
   if (!METHODS.includes(input.method)) return { error: "To'lov usulini tanlang" };
   if (input.direction === "out" && !can(member, "costs.view")) {
     return { error: "Chiqim kiritishga ruxsat yo'q" };
   }
-  if (input.paidOn && !/^\d{4}-\d{2}-\d{2}$/.test(input.paidOn)) return { error: "Sana noto'g'ri" };
+  if (input.paidOn && !validDay(input.paidOn)) return { error: "Sana noto'g'ri" };
 
   const supabase = await createClient();
-  kickDispatch();
+  if (input.orderId) {
+    const { data: order, error: readError } = await supabase.from("orders")
+      .select("is_test").eq("company_id", company.id).eq("id", input.orderId).maybeSingle();
+    if (readError || !order) return { error: "Buyurtma tekshirilmadi. To‘lov saqlanmadi." };
+    if (order.is_test) return { error: "TEST buyurtmasiga haqiqiy to‘lov kiritilmaydi." };
+  }
   const { error } = await supabase.from("payments").insert({
     company_id: company.id,
     order_id: input.orderId,
     direction: input.direction,
     kind: input.kind,
-    amount: Math.round(input.amount),
+    amount: input.amount,
     method: input.method,
     note: input.note?.trim() || null,
     paid_at: input.paidOn ? new Date(`${input.paidOn}T12:00:00+05:00`).toISOString() : undefined,
@@ -44,8 +50,11 @@ export async function addPayment(input: PaymentInput): Promise<{ error?: string 
   });
   if (error) return { error: error.message };
 
+  kickDispatch();
   if (input.orderId) revalidatePath(`/buyurtmalar/${input.orderId}`);
   revalidatePath("/pul");
+  revalidatePath("/dashboard");
+  revalidatePath("/hisobot");
   revalidatePath("/");
   return {};
 }
@@ -57,5 +66,7 @@ export async function voidPayment(paymentId: string, reason: string, orderId?: s
   if (error) return { error: error.message };
   if (orderId) revalidatePath(`/buyurtmalar/${orderId}`);
   revalidatePath("/pul");
+  revalidatePath("/dashboard");
+  revalidatePath("/hisobot");
   return {};
 }

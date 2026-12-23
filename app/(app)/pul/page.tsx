@@ -1,3 +1,4 @@
+import { cashPeriod, cashSummary, readAll, sign } from "@/lib/finance";
 import Link from "next/link";
 import { one } from "@/lib/one";
 import { createClient } from "@/lib/supabase/server";
@@ -8,11 +9,14 @@ import { formatDateTime, KIND_LABEL, METHOD_LABEL, tashkentToday, type PaymentKi
 import { ORDER_STATUS, type OrderStatus } from "@/lib/orders";
 import { ExpenseForm } from "./ExpenseForm";
 
-type Search = { tab?: string; dan?: string; gacha?: string };
-const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+type Search = { tab?: string; dan?: string; gacha?: string; sahifa?: string };
+
+function Incomplete() {
+  return <p role="alert" className="card text-sm text-rose-700">Ma’lumotlar to‘liq olinmadi. Hisobni ko‘rish uchun sahifani yangilang yoki davrni qisqartiring.</p>;
+}
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { member } = await requirePerm("money.view");
+  const { member, company } = await requirePerm("money.view");
   const sp = await searchParams;
   const canCost = can(member, "costs.view");
   const tab = sp.tab === "qarzdorlar" || (sp.tab === "zavodlar" && canCost) ? sp.tab : "kassa";
@@ -52,32 +56,32 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   );
 
   async function Cashbook({ sp, canCost, canEdit }: { sp: Search; canCost: boolean; canEdit: boolean }) {
-    const from = isDate(sp.dan) ? sp.dan! : `${tashkentToday().slice(0, 8)}01`;
-    const to = isDate(sp.gacha) ? sp.gacha! : tashkentToday();
-    const { data: rows, error } = await supabase
+    const from = sp.dan || `${tashkentToday().slice(0, 8)}01`;
+    const to = sp.gacha || tashkentToday();
+    const period = cashPeriod(from, to);
+    if (!period) return (
+      <div className="card space-y-2 text-sm" role="alert">
+        <p>Davr noto‘g‘ri. Boshlanish sanasi yakun sanasidan keyin bo‘lishi mumkin emas.</p>
+        <Link href="/pul" className="text-brand-600 underline">Joriy oyga qaytish</Link>
+      </div>
+    );
+    const payments = await readAll((lo, hi) => supabase
       .from("payments")
-      .select("id, order_id, direction, kind, amount, method, paid_at, note, author:members!created_by(full_name), order:orders(number)")
+      .select("id, order_id, direction, kind, amount, method, paid_at, note, author:members!created_by(full_name), order:orders(number, is_test)", { count: "exact" })
+      .eq("company_id", company.id)
       .is("voided_at", null)
-      .gte("paid_at", new Date(`${from}T00:00:00+05:00`).toISOString())
-      .lte("paid_at", new Date(`${to}T23:59:59+05:00`).toISOString())
-      .order("paid_at", { ascending: false })
-      .limit(500);
-
-    const sign = (r: { direction: string; kind: string }) => (r.direction === "out" || r.kind === "refund" ? -1 : 1);
-    const byMethod = new Map<string, { inn: number; out: number }>();
-    let inTotal = 0;
-    let outTotal = 0;
-    rows?.forEach((r) => {
-      const m = byMethod.get(r.method) ?? { inn: 0, out: 0 };
-      if (sign(r) > 0) {
-        m.inn += r.amount;
-        inTotal += r.amount;
-      } else {
-        m.out += r.amount;
-        outTotal += r.amount;
-      }
-      byMethod.set(r.method, m);
-    });
+      .gte("paid_at", period.start)
+      .lt("paid_at", period.endExclusive)
+      .order("paid_at", { ascending: false }).order("id")
+      .range(lo, hi), r => r.id);
+    const summary = payments && cashSummary(payments);
+    if (!summary) return <Incomplete />;
+    const { byMethod, inTotal, outTotal, excluded } = summary;
+    const size = 100;
+    const pages = Math.max(1, Math.ceil(summary.rows.length / size));
+    const page = Math.min(pages, Math.max(1, Math.trunc(Number(sp.sahifa) || 1)));
+    const rows = summary.rows.slice((page - 1) * size, page * size);
+    const link = (n: number) => `/pul?dan=${from}&gacha=${to}&sahifa=${n}`;
 
     return (
       <div className="grid gap-4 lg:grid-cols-3">
@@ -124,7 +128,12 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             {!byMethod.size && <p className="text-slate-500">Bu davrda to&apos;lov yo&apos;q.</p>}
           </div>
 
-          {error && <p className="text-sm text-red-600">{error.message}</p>}
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+            <p>Davr bo‘yicha {summary.rows.length} ta to‘lov. {excluded > 0 && `${excluded} ta TEST to‘lovi ajratildi.`}</p>
+            {page > 1 && <Link className="btn-ghost" href={link(page - 1)}>← Oldingi</Link>}
+            {pages > 1 && <span>{page} / {pages}</span>}
+            {page < pages && <Link className="btn-ghost" href={link(page + 1)}>Keyingi →</Link>}
+          </div>
           <div className="card overflow-x-auto p-0">
             <table className="w-full text-sm">
               <tbody className="divide-y divide-slate-100">
@@ -165,11 +174,19 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   }
 
   async function Debtors() {
-    const { data: rows, error } = await supabase
-      .from("debtors")
-      .select("order_id, number, status, revenue, paid_by_customer, customer_debt, customer_name, customer_phone, last_paid_at")
-      .order("customer_debt", { ascending: false });
-    const total = rows?.reduce((a, r) => a + r.customer_debt, 0) ?? 0;
+    const [debts, tests] = await Promise.all([
+      readAll((lo, hi) => supabase.from("debtors")
+        .select("order_id, number, status, revenue, paid_by_customer, customer_debt, customer_name, customer_phone, last_paid_at", { count: "exact" })
+        .eq("company_id", company.id).order("customer_debt", { ascending: false }).order("order_id")
+        .range(lo, hi), r => r.order_id),
+      readAll((lo, hi) => supabase.from("orders").select("id", { count: "exact" })
+        .eq("company_id", company.id).eq("is_test", true).order("id").range(lo, hi), r => r.id),
+    ]);
+    if (!debts || !tests) return <Incomplete />;
+    const excluded = new Set(tests.map(o => o.id));
+    const rows = debts.filter(r => !excluded.has(r.order_id));
+    const total = rows.reduce((a, r) => a + r.customer_debt, 0);
+    if (!Number.isSafeInteger(total)) return <Incomplete />;
 
     return (
       <div className="space-y-3">
@@ -178,7 +195,6 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           <div className="text-2xl font-bold text-rose-700">{formatSum(total)}</div>
           <p className="text-xs text-slate-500">Hali topshirilmagan buyurtmalarning qoldig&apos;i ham kiradi.</p>
         </div>
-        {error && <p className="text-sm text-red-600">{error.message}</p>}
         <div className="card overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
@@ -221,12 +237,18 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   }
 
   async function FactoryDebts() {
-    const { data: rows } = await supabase
-      .from("order_finance")
-      .select("order_id, number, status, cost_total, paid_to_factory, factory_debt")
-      .not("status", "in", "(draft,cancelled)");
-    const { data: orders } = await supabase.from("orders").select("id, factory:factories(id, name)").not("factory_id", "is", null);
-    type Group = { name: string; debt: number; orders: { id: string; number: string; debt: number }[] };
+    const [rows, orders] = await Promise.all([
+      readAll((lo, hi) => supabase.from("order_finance")
+        .select("order_id, number, status, cost_total, paid_to_factory, factory_debt", { count: "exact" })
+        .eq("company_id", company.id).eq("is_test", false).not("status", "in", "(draft,cancelled)")
+        .order("order_id").range(lo, hi), r => r.order_id),
+      readAll((lo, hi) => supabase.from("orders")
+        .select("id, factory:factories(id, name)", { count: "exact" })
+        .eq("company_id", company.id).eq("is_test", false).not("factory_id", "is", null)
+        .order("id").range(lo, hi), r => r.id),
+    ]);
+    if (!rows || !orders || orders.some(o => !one(o.factory))) return <Incomplete />;
+    type Group = { id: string; name: string; debt: number; orders: { id: string; number: string; debt: number }[] };
     const factoryOf = new Map<string, { id: string; name: string } | null>(
       (orders ?? []).map((o) => [o.id as string, one<{ id: string; name: string }>(o.factory)]),
     );
@@ -240,11 +262,12 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       }
       const f = factoryOf.get(r.order_id);
       if (!f || r.factory_debt <= 0) return;
-      const g: Group = groups.get(f.id) ?? { name: f.name, debt: 0, orders: [] };
+      const g: Group = groups.get(f.id) ?? { id: f.id, name: f.name, debt: 0, orders: [] };
       g.debt += r.factory_debt;
       g.orders.push({ id: r.order_id, number: r.number, debt: r.factory_debt });
       groups.set(f.id, g);
     });
+    if ([...groups.values()].some(g => !Number.isSafeInteger(g.debt))) return <Incomplete />;
     const list = [...groups.values()].sort((a, b) => b.debt - a.debt);
 
     return (
@@ -255,7 +278,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           </p>
         )}
         {list.map((g) => (
-          <section key={g.name} className="card space-y-2">
+          <section key={g.id} className="card space-y-2">
             <div className="flex justify-between">
               <h2 className="font-semibold">{g.name}</h2>
               <span className="font-bold text-rose-700">{formatSum(g.debt)}</span>

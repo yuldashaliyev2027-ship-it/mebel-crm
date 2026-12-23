@@ -58,6 +58,10 @@ export function LeadBoard({
       setLosing(lead);
       return;
     }
+    if ((to === "converted" || to === "won") && lead.is_test) {
+      setError("TEST lididan haqiqiy savdo ochilmaydi.");
+      return;
+    }
     if (to === "converted" && !canOrder) {
       setError("Buyurtmaga aylantirish uchun buyurtma ochish huquqi kerak");
       return;
