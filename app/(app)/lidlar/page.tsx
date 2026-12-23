@@ -52,6 +52,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   const leads: BoardLead[] = (rows ?? []).map((r) => ({
     id: r.id,
+    is_test: r.is_test,
     full_name: r.full_name,
     phone: r.phone,
     source: r.source as LeadSource,
@@ -96,6 +97,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         {seeAll && (staff?.length ?? 0) > 1 && (
           <form action="/lidlar" className="contents">
             {sp.manba && <input type="hidden" name="manba" value={sp.manba} />}
+            {sp.q && <input type="hidden" name="q" value={sp.q} />}
             <select
               name="kim"
               defaultValue={kim !== "men" && kim !== "hammasi" ? kim : ""}

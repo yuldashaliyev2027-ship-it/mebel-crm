@@ -153,6 +153,9 @@ export async function loseLead(leadId: string, reason: string): Promise<{ error?
 export async function winLead(leadId: string): Promise<{ error?: string }> {
   await requirePerm("leads.edit");
   const supabase = await createClient();
+  const { data: lead } = await supabase.from("leads").select("is_test").eq("id", leadId).maybeSingle();
+  if (!lead) return { error: "Lid tekshirilmadi." };
+  if (lead.is_test) return { error: "TEST lididan haqiqiy mijoz ochilmaydi." };
   const { error } = await supabase.rpc("win_lead", { p_lead: leadId });
   if (error) return { error: error.message };
   await supabase.from("leads").update({ next_contact_at: null }).eq("id", leadId);

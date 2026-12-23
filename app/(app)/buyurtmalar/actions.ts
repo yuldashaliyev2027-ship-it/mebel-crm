@@ -29,6 +29,18 @@ export async function saveOrder(input: OrderInput): Promise<{ id?: string; error
   }
 
   const supabase = await createClient();
+  if (!input.id && (input.lead_id || customer.id)) {
+    const [lead, client] = await Promise.all([
+      input.lead_id ? supabase.from("leads").select("is_test").eq("company_id", company.id)
+        .eq("id", input.lead_id).maybeSingle() : null,
+      customer.id ? supabase.from("customers").select("is_test").eq("company_id", company.id)
+        .eq("id", customer.id).maybeSingle() : null,
+    ]);
+    if ((input.lead_id && !lead?.data) || (customer.id && !client?.data))
+      return { error: "Lid yoki mijoz tekshirilmadi. Buyurtma saqlanmadi." };
+    if (lead?.data?.is_test || client?.data?.is_test)
+      return { error: "TEST yozuvidan haqiqiy buyurtma ochilmaydi." };
+  }
   kickDispatch();
   const { expected_advance: _ea, ...rest } = input;
   const { data, error } = await supabase.rpc("save_order", {

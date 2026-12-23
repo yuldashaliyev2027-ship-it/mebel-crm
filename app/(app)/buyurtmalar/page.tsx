@@ -27,7 +27,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   let query = supabase
     .from("orders")
     .select(
-      "id, number, status, sale_total, discount, deadline, created_at, customer:customers(full_name, phone), manager:members!manager_id(full_name), factory:factories(name)",
+      "id, is_test, number, status, sale_total, discount, deadline, created_at, customer:customers(full_name, phone), manager:members!manager_id(full_name), factory:factories(name)",
     )
     .in("status", group.statuses)
     .order("created_at", { ascending: false })
@@ -78,6 +78,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </Link>
         )}
         <form action="/buyurtmalar" className="ml-auto">
+          {sp.kim === "men" && <input type="hidden" name="kim" value="men" />}
           {sp.holat && <input type="hidden" name="holat" value={sp.holat} />}
           <input name="q" defaultValue={sp.q} placeholder="Raqam: MB-2026-0012" className="input w-52 py-1" />
         </form>
@@ -107,7 +108,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <tr key={o.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <Link href={`/buyurtmalar/${o.id}`} className="font-medium text-brand-600 hover:underline">
-                      {o.number}
+                      {o.number} {o.is_test && <span className="text-xs text-amber-800">TEST</span>}
                     </Link>
                   </td>
                   <td className="px-4 py-3">

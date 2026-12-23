@@ -1,3 +1,4 @@
+import { validDay } from "@/lib/finance";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/session";
@@ -30,7 +31,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const { company } = await requirePerm("reports.view");
   const { oy } = await searchParams;
   const current = tashkentToday().slice(0, 7);
-  const month = oy && /^\d{4}-\d{2}$/.test(oy) ? oy : current;
+  const month = typeof oy === "string" && validDay(`${oy}-01`) ? oy : current;
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("report_month", { p_company: company.id, p_month: `${month}-01` });
@@ -59,8 +60,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             <Tile label="Chiqim" value={formatSum(r.cash.out)} tone="text-rose-700" />
             <Tile label={`Topshirildi: ${r.delivered.count} ta`} value={formatSum(r.delivered.revenue)} />
             <Tile
-              label="Topshirilganlardan sof foyda"
-              value={r.delivered.profit != null ? formatSum(r.delivered.profit) : "—"}
+              label="Topshirilganlardan yalpi foyda"
+              value={r.delivered.missing_cost === 0 && r.delivered.profit != null ? formatSum(r.delivered.profit) : "—"}
               tone="text-emerald-700"
               hint={r.delivered.missing_cost > 0 ? `${r.delivered.missing_cost} ta buyurtmada tannarx yo'q` : undefined}
             />

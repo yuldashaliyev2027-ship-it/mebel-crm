@@ -45,7 +45,7 @@ export async function mergeCustomerByPhone(
   const supabase = await createClient();
   const { data: other } = await supabase
     .from("customers")
-    .select("id")
+    .select("id, is_test")
     .eq("company_id", company.id)
     .is("merged_into", null)
     .eq("phone_key", phone.slice(-9))
@@ -53,6 +53,9 @@ export async function mergeCustomerByPhone(
   if (!other) return { error: "Bu raqamli boshqa mijoz topilmadi" };
   if (other.id === keepId) return { error: "Bu shu mijozning o'z raqami" };
 
+  const { data: keep } = await supabase.from("customers").select("is_test").eq("company_id", company.id)
+    .eq("id", keepId).maybeSingle();
+  if (!keep || keep.is_test !== other.is_test) return { error: "Mijozlar tekshirilmadi yoki TEST belgisi mos emas." };
   const { error } = await supabase.rpc("merge_customers", { p_keep: keepId, p_drop: other.id });
   if (error) return { error: error.message };
   revalidatePath(`/mijozlar/${keepId}`);
@@ -64,6 +67,9 @@ export async function mergeCustomerByPhone(
 export async function mergeLeads(keepId: string, dropId: string): Promise<{ error?: string }> {
   await requirePerm("leads.edit");
   const supabase = await createClient();
+  const { data: leads } = await supabase.from("leads").select("id, is_test").in("id", [keepId, dropId]);
+  if (leads?.length !== 2 || leads[0].is_test !== leads[1].is_test)
+    return { error: "Lidlar tekshirilmadi yoki TEST belgisi mos emas." };
   const { error } = await supabase.rpc("merge_leads", { p_keep: keepId, p_drop: dropId });
   if (error) return { error: error.message };
   revalidatePath(`/lidlar/${keepId}`);

@@ -28,7 +28,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     supabase
       .from("orders")
       .select(
-        "id, number, status, sale_total, discount, deadline, factory_due, delivery_address, notes, created_at, lead_id, factory_id, customer:customers(id, full_name, phone, address, telegram_chat_id, telegram_link_code), manager:members!manager_id(full_name), factory:factories(name, phone, contact_person)",
+        "id, is_test, number, status, sale_total, discount, deadline, factory_due, delivery_address, notes, created_at, lead_id, factory_id, customer:customers(id, full_name, phone, address, telegram_chat_id, telegram_link_code), manager:members!manager_id(full_name), factory:factories(name, phone, contact_person)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -117,6 +117,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-bold">
             {order.number}
+            {order.is_test && <span className="text-sm text-amber-800">TEST · to‘lov yopiq</span>}
             <span className={`rounded px-2 py-0.5 text-sm font-medium ${ORDER_STATUS[status].badge}`}>
               {ORDER_STATUS[status].label}
             </span>
@@ -267,7 +268,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           payments={payments}
           debt={Math.max(0, fin?.customer_debt ?? 0)}
           factoryDebt={canCost ? (fin?.factory_debt ?? null) : null}
-          canEdit={can(member, "money.edit")}
+          canEdit={!order.is_test && can(member, "money.edit")}
           canCost={canCost}
           acceptsPayments={!["draft", "cancelled", "closed"].includes(status)}
           pendingAdvance={fin?.advance_unconfirmed ?? 0}
